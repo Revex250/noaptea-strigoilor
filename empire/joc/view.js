@@ -47,7 +47,7 @@ export class View{
    #endif`);
    s.fragmentShader='precision highp sampler2DArray;uniform sampler2DArray uAlb,uNrm;uniform float uNight;uniform vec3 uSky;varying vec3 vC;varying vec2 vU;varying float vL,vF;varying vec3 vWp;\n'+s.fragmentShader
    .replace('#include <map_fragment>','float ly=floor(vL+.5);vec4 tx=texture(uAlb,vec3(vU,ly));if(ly>10.5&&tx.a<.42)discard;diffuseColor.rgb=vC*tx.rgb*4.6;')
-   .replace('#include <color_fragment>','#ifdef USE_INSTANCING_COLOR\nif(vF>.5)diffuseColor.rgb*=vColor;\n#endif')
+   .replace('#include <color_fragment>','#ifdef USE_COLOR\nif(vF>.5)diffuseColor.rgb*=vColor;\n#endif')
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=ly==7.?.12:ly==9.?.45:ly==2.?.78:.92;')
    .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(ly>10.5)normal=normalize(vNormal);')
    .replace('#include <normal_fragment_maps>',nm?`if(ly<10.5&&ly!=7.){vec3 mn=texture(uNrm,vec3(vU,ly)).xyz*2.-1.;vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);vec2 s0=dFdx(vU),s1=dFdy(vU);vec3 q1p=cross(q1,normal),q0p=cross(normal,q0);vec3 tt=q1p*s0.x+q0p*s1.x,bb=q1p*s0.y+q0p*s1.y;float dd=max(dot(tt,tt),dot(bb,bb));float sc=dd==0.?0.:inversesqrt(dd);normal=normalize(tt*(mn.x*sc)+bb*(mn.y*sc)+normal*mn.z);}`:'')
