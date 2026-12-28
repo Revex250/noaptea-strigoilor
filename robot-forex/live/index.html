@@ -33,10 +33,11 @@ td small{display:block}@media(max-width:600px){table{font-size:14px}}
 .g i{position:absolute;top:-5px;width:4px;height:24px;margin-left:-2px;background:var(--ink);outline:2px solid var(--bg)}
 #pc{margin-top:10px;background:var(--red)}#pc div{height:16px;background:var(--buy);border-right:3px solid var(--bg);transition:width .4s}#pc p{display:flex;justify-content:space-between;max-width:none;background:var(--bg);padding-top:4px;font-size:20px;font-variant-numeric:tabular-nums}
 #pairs .g+small{margin-top:6px}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;font-weight:700}.ck input{width:24px;height:24px;margin:0;accent-color:var(--red)}input:disabled{opacity:.4}
 .gh{display:grid;grid-template-columns:86px minmax(0,1fr) 74px;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:6px}.gh span:nth-child(2){display:flex;justify-content:space-between}.gh span:last-child{text-align:right}
 #pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 48px}
 </style></head><body>
-<header><h1>Robot forex live</h1><p>15 perechi valutare cu preț real, în timp real. Robotul face singur toate tranzacțiile: cumpără ce e ieftin și vinde ce e scump, cu bani virtuali.</p></header>
+<header><h1>Robot forex live</h1><p>15 perechi valutare cu preț real, în timp real. Robotul cumpără singur ce e ieftin și vinde pe profit, la câteva secunde, cu bani virtuali.</p></header>
 <section style="padding-top:0">
 <div class="now"><div><small>Cont virtual</small><b id="bal">…</b><span id="chg"></span></div><div><small id="pn">EUR/USD acum</small><b id="px">…</b><small id="net">Se conectează…</small></div></div>
 <svg id="chart" role="img" aria-label="Graficul perechii alese, cu cumpărările și vânzările robotului"></svg>
@@ -46,9 +47,9 @@ td small{display:block}@media(max-width:600px){table{font-size:14px}}
 </section>
 <section><h2>Toate perechile</h2><div class="gh"><small>Pereche</small><span><small>ieftin</small><small>scump</small></span><span><small>Câștig</small></span></div><div id="pairs"></div><p style="margin-top:10px"><small>Atinge o pereche ca să-i vezi graficul. Procentul arată cât de ieftin sau de scump e prețul față de media lui. Nu este șansa de câștig.</small></p></section>
 <section><h2>Rezultatul până acum</h2><div id="nums"></div></section>
-<section><h2>Reglează robotul</h2><label>Decide o dată la <select id="iv"><option value="1">1 minut</option><option value="5">5 minute</option><option value="15">15 minute</option><option value="60">1 oră</option></select></label><div id="set" style="margin-top:12px"></div></section>
+<section><h2>Reglează robotul</h2><label>Decide o dată la <select id="iv"><option value="5">5 secunde</option><option value="10">10 secunde</option><option value="30">30 secunde</option><option value="60">1 minut</option><option value="300">5 minute</option><option value="900">15 minute</option><option value="3600">1 oră</option></select></label><label class="ck"><input id="only" type="checkbox"> Vinde doar pe profit</label><p><small>Perechile pe minus rămân cumpărate până își revin, oricât durează. Pierderea lor se vede la „în perechile pe minus”.</small></p><div id="set" style="margin-top:12px"></div></section>
 <section><h2>Ultimele tranzacții</h2><table><thead><tr><th>Cumpărat<th>Vândut<th>De ce<th>Câștig</thead><tbody id="log"></tbody></table></section>
-<section><p><small>Poți închide pagina: contul rămâne salvat în acest browser, iar când revii robotul recuperează lumânările pierdute, cât ține istoricul (la 1 minut, cel mult circa 12 ore). Prețurile vin de la bursa Kraken; perechile fără dolar sunt calculate din prețurile față de dolar și pot diferi puțin de cele ale unui broker. Yenul lipsește, pentru că acolo se tranzacționează prea rar. Simularea include spreadul, dar nu și swapul sau alunecarea prețului. Nu se trimit ordine reale.</small></p><p style="margin-top:12px"><a href="../">Vezi și testul pe 10 luni din trecut, cu EUR/USD</a></p></section>
+<section><p><small>Contul rămâne salvat în acest browser. La 5–30 de secunde, robotul lucrează doar cât pagina e deschisă pe ecran; de la 1 minut în sus, recuperează ce a pierdut (la 1 minut, cel mult circa 12 ore). Prețurile vin de la bursa Kraken; perechile fără dolar sunt calculate din prețurile față de dolar și pot diferi puțin de cele ale unui broker. Yenul lipsește, pentru că acolo se tranzacționează prea rar. Simularea include spreadul, dar nu și swapul sau alunecarea prețului. Nu se trimit ordine reale.</small></p><p style="margin-top:12px"><a href="../">Vezi și testul pe 10 luni din trecut, cu EUR/USD</a></p></section>
 <script>
 {
 const $=i=>document.getElementById(i),START=1000,PIP=1e-4,KEY='fxlive2',com=(v,n)=>v.toFixed(n).replace('.',',');
@@ -58,7 +59,8 @@ const PAIRS=['EURUSD','GBPUSD','AUDUSD','USDCHF','USDCAD','EURGBP','EURCHF','EUR
 const BY=Object.fromEntries(PAIRS.map(p=>[p.n,p]));
 const S=[['win','Media ultimelor lumânări',10,100,5,20,v=>v+'','Cu cât e mai mare, cu atât robotul tranzacționează mai rar.'],
 ['pct','Tranzacționează de la',70,99,1,93,v=>v+'%','Procentul de cumpărare sau vânzare la care robotul acționează singur. Mai mic înseamnă mai multe tranzacții.'],
-['stop','Oprire pierdere',2,100,1,10,v=>v+' pips','Vinde automat dacă prețul scade atât sub cumpărare.'],
+['stop','Oprire pierdere',2,100,1,10,v=>v+' pips','Se folosește doar când „Vinde doar pe profit” este oprit.'],
+['tp','Profit la vânzare',.1,20,.1,.5,v=>com(v,1)+' pips','Câștigul minim, după spread, la care vinde pe profit.'],
 ['units','Mărimea tranzacției',100,10000,100,1000,v=>v.toLocaleString('ro-RO')+' $','1.000 $ înseamnă circa 0,08–0,15 $ pe pip.'],
 ['max','Câte perechi deodată',1,15,1,15,v=>v+'','Cu cât sunt mai multe, cu atât riști mai mult în același timp.'],
 ['spread','Spread',0,3,.1,1,v=>com(v,1)+' pips','Costul simulat al brokerului. La perechile fără dolar se dublează.']];
@@ -67,14 +69,16 @@ const phi=z=>{const t=1/(1+.2316419*Math.abs(z)),d=.3989423*Math.exp(-z*z/2)*t*(
 const setK=()=>{let a=0,b=4;for(let i=0;i<40;i++){const m=(a+b)/2;phi(m)*100<P.pct?a=m:b=m}P.k=a};
 const side=z=>z<=0?['Cumpără',Math.min(99,Math.round(phi(-z)*100))]:['Vinde',Math.min(99,Math.round(phi(z)*100))];
 const fresh=()=>({t0:Date.now(),cash:START,pos:{},T:[],last:0,on:true,gap:false});
-let P={iv:1,sel:'EURUSD'},A=fresh();S.forEach(s=>P[s[0]]=s[5]);
+let P={sec:5,only:true,sel:'EURUSD'},A=fresh();S.forEach(s=>P[s[0]]=s[5]);
 try{
   const o=JSON.parse(localStorage.getItem(KEY)||'null'),v=o?null:JSON.parse(localStorage.getItem('fxlive1')||'null');
   if(o&&o.A&&Array.isArray(o.A.T)){Object.assign(P,o.P);Object.assign(A,o.A)}
   else if(v&&v.A&&Array.isArray(v.A.T)){Object.assign(P,v.P);Object.assign(A,v.A);A.T=A.T.map(t=>({...t,n:'EURUSD',cost:t.sp*PIP*Math.abs(t.pl/((t.bp-t.ap)||1))}));A.pos=v.A.pos?{EURUSD:v.A.pos}:{}}
 }catch{}
 if(!BY[P.sel])P.sel='EURUSD';
-if(P.v!==3){P.max=15;if(P.k)P.pct=Math.max(70,Math.min(99,Math.round(phi(P.k)*100)));P.v=3}setK();
+if(P.v!==3){P.max=15;if(P.k)P.pct=Math.max(70,Math.min(99,Math.round(phi(P.k)*100)));P.v=3}
+if(P.v!==4){P.sec=5;P.only=true;A.last=0;P.v=4}setK();
+const fast=()=>P.sec<60;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({P,A}))}catch{}};
 let L={},M={},G=null,got=new Set(),dirty=false,born={},ws=null,seen=0,gen=0,wait=3000;
 const clear=()=>{L=Object.fromEntries(CUR.map(c=>[c,new Map()]));G=null;born={}};clear();
@@ -86,7 +90,7 @@ function put(cur,inv,c){L[cur].set(c.t,inv?{t:c.t,o:1/c.o,h:1/c.l,l:1/c.h,c:1/c.
 // Pune toate monedele pe aceeasi axa de timp; un minut fara tranzactii pastreaza ultimul pret.
 function grid(){
   if(CUR.some(c=>!L[c].size))return;
-  const w=P.iv*60000;let a=0,z=0;for(const c of CUR){let lo=Infinity;for(const t of L[c].keys()){lo=Math.min(lo,t);z=Math.max(z,t)}a=Math.max(a,lo)}
+  const w=P.sec*1000;let a=0,z=0;for(const c of CUR){let lo=Infinity;for(const t of L[c].keys()){lo=Math.min(lo,t);z=Math.max(z,t)}a=Math.max(a,lo)}
   a=Math.max(a,z-899*w);const g={t:[],v:{}};for(let t=a;t<=z;t+=w)g.t.push(t);
   for(const c of CUR){let last=null;for(const[t,k]of L[c])if(t<=a&&(!last||t>last.t))last=k;if(!last)return;
     g.v[c]=g.t.map(t=>{const k=L[c].get(t);if(k)return last=k;const x=last.c;return{t,o:x,h:x,l:x,c:x}})}
@@ -102,40 +106,49 @@ function sell(p,t,px,why,j){const o=A.pos[p.n],r=usdOf(p.q,j),pl=(px-o.p)*o.u*r;
 function step(){
   const n=G.t.length;if(n<2)return;
   if(!A.last){A.last=G.t[n-2];save();return}
-  if(A.last<G.t[0]-P.iv*60000)A.gap=true;
+  if(!fast()&&A.last<G.t[0]-P.sec*1000)A.gap=true;
   let ch=false;
   for(let j=0;j<n-1;j++){
     if(G.t[j]<=A.last)continue;
-    const now=j===n-2;if(now&&Date.now()-born[G.t[n-1]]<2000)break;
+    const now=j===n-2;if(now&&!fast()&&Date.now()-born[G.t[n-1]]<2000)break;
     A.last=G.t[j];ch=true;const buy=[],at=p=>now&&live()?mid(p):cd(p,j+1).o;
     for(const p of PAIRS){
       const h=half(p),o=A.pos[p.n],c=cd(p,j);
-      if(o&&G.t[j]>=o.t&&c.l-h<=o.s)sell(p,G.t[j],Math.min(o.s,Math.max(c.o-h,c.l-h)),'Oprire pierdere',j);
+      if(fast()||!o||G.t[j]<o.t);else if(P.only){const g=o.p+P.tp*PIP;if(c.h-h>=g)sell(p,G.t[j],Math.max(g,c.o-h),'Profit',j)}
+      else if(c.l-h<=o.s)sell(p,G.t[j],Math.min(o.s,Math.max(c.o-h,c.l-h)),'Oprire pierdere',j);
       const b=band(p,j);if(!b||!b.b||!A.on)continue;
       if(!A.pos[p.n]){if(b.z<-P.k)buy.push([b.z,p])}
-      else if(b.z>P.k)sell(p,G.t[j+1],at(p)-h,'Vinde '+side(b.z)[1]+'%',now?n-1:j+1);
+      else if(b.z>P.k&&(!P.only||at(p)-h>A.pos[p.n].p))sell(p,fast()?Date.now():G.t[j+1],at(p)-h,'Vinde '+side(b.z)[1]+'%',now?n-1:j+1);
     }
     for(const[z,p]of buy.sort((x,y)=>x[0]-y[0])){
       if(Object.keys(A.pos).length>=P.max)break;
-      const px=at(p)+half(p);A.pos[p.n]={t:G.t[j+1],p:px,s:px-P.stop*PIP,u:P.units/usdOf(p.b,j+1),sp:P.spread*p.x,pc:side(z)[1]};
+      const px=at(p)+half(p);A.pos[p.n]={t:fast()?Date.now():G.t[j+1],p:px,s:px-P.stop*PIP,u:P.units/usdOf(p.b,j+1),sp:P.spread*p.x,pc:side(z)[1]};
     }
   }
   if(ch)save();
 }
-function tick(){if(!live())return;let ch=false;for(const n in A.pos){const p=BY[n],v=mid(p)-half(p);if(v<=A.pos[n].s){sell(p,Date.now(),v,'Oprire pierdere');ch=true}}if(ch)save()}
+let last=0;
+function sample(){
+  if(!CUR.every(c=>M[c])||Date.now()-seen>10000)return;
+  const w=P.sec*1000,t=Math.floor(Date.now()/w)*w;
+  if(last&&t-last>5*w){clear();A.last=0}
+  last=t;for(const c of CUR){const v=M[c].v,k=L[c].get(t);if(k){k.c=v;k.h=Math.max(k.h,v);k.l=Math.min(k.l,v)}else L[c].set(t,{t,o:v,h:v,l:v,c:v})}
+  got=new Set(CUR);dirty=true;
+}
+function tick(){if(!live())return;let ch=false;for(const n in A.pos){const p=BY[n],v=mid(p)-half(p);if(P.only?v>=A.pos[n].p+P.tp*PIP:v<=A.pos[n].s){sell(p,Date.now(),v,P.only?'Profit':'Oprire pierdere');ch=true}}if(ch)save()}
 const usd=v=>v.toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2})+' $',sg=v=>(v>=0?'+':'−')+usd(Math.abs(v));
-const hm=t=>new Date(t).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'}),when=t=>new Date(t).toLocaleDateString('ro-RO',{day:'numeric',month:'short'})+', '+hm(t);
+const hm=t=>new Date(t).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit',...(fast()?{second:'2-digit'}:{})}),dur=m=>m<9e4?Math.round(m/1000)+' s':m<54e5?Math.round(m/6e4)+' min':com(m/36e5,1)+' ore',when=t=>new Date(t).toLocaleDateString('ro-RO',{day:'numeric',month:'short'})+', '+hm(t);
 const has=()=>CUR.every(c=>M[c]),fl=p=>{const o=A.pos[p.n];return o&&has()?(mid(p)-half(p)-o.p)*o.u*usdOf(p.q):0};
 function chart(){
   const el=$('chart'),W=el.clientWidth,H=340;if(!W||!G||G.t.length<2)return;
-  const p=BY[P.sel],n=G.t.length,N=Math.min(n,W<600?70:140),a=n-N,X=j=>8+(j-a)/(N-1)*(W-84),V=[],Bn=[],o=A.pos[p.n];let lo=99,hi=0;
+  const p=BY[P.sel],few=A.T.filter(t=>t.n===P.sel&&t.b>=G.t[Math.max(0,G.t.length-(W<600?70:140))]).length<4,n=G.t.length,N=Math.min(n,W<600?70:140),a=n-N,X=j=>8+(j-a)/(N-1)*(W-84),V=[],Bn=[],o=A.pos[p.n];let lo=99,hi=0;
   for(let j=a;j<n;j++){const v=V[j]=j===n-1&&live()?mid(p):cl(p,j),b=Bn[j]=band(p,j);lo=Math.min(lo,v,b?b.m-b.b:99);hi=Math.max(hi,v,b?b.m+b.b:0)}
   if(o){lo=Math.min(lo,o.p);hi=Math.max(hi,o.p)}
   const Y=v=>H-44-(v-lo)/((hi-lo)||1)*(H-84);let pr='',up='',dn='',av='';
   for(let j=a;j<n;j++){const x=X(j).toFixed(1);pr+=(pr?'L':'M')+x+' '+Y(V[j]).toFixed(1);const b=Bn[j];if(b){av+=(av?'L':'M')+x+' '+Y(b.m).toFixed(1);up+=(up?'L':'M')+x+' '+Y(b.m+b.b).toFixed(1);dn='L'+x+' '+Y(b.m-b.b).toFixed(1)+dn}}
   let g=`<path d="${up+dn}" fill="var(--bg)"/><path d="${av}" fill="none" stroke="var(--mut)" stroke-dasharray="4 4"/><path d="${pr}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
   const mark=(t,px,b)=>{if(t<G.t[a])return;let j=a;while(j<n-1&&G.t[j+1]<=t)j++;const x=X(j),y=Math.max(34,Math.min(H-48,Y(px))),s=b?1:-1;
-    g+=`<path d="M${x} ${y+s*3}l8 ${s*14}h-16z" fill="var(--${b?'buy':'red'})" stroke="var(--pan)"/><text x="${Math.min(W-100,Math.max(38,x))}" y="${y+s*30+(b?0:6)}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--${b?'buy':'red'})">${b?'cumpără':'vinde'}</text>`};
+    g+=`<path d="M${x} ${y+s*3}l8 ${s*14}h-16z" fill="var(--${b?'buy':'red'})" stroke="var(--pan)"/>`+(few?`<text x="${Math.min(W-100,Math.max(38,x))}" y="${y+s*30+(b?0:6)}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--${b?'buy':'red'})">${b?'cumpără':'vinde'}</text>`:'')};
   for(const t of A.T)if(t.n===p.n){mark(t.a,t.ap,1);mark(t.b,t.bp,0)}if(o)mark(o.t,o.p,1);
   const y=Y(V[n-1]);g+=`<circle cx="${X(n-1)}" cy="${y}" r="5" fill="var(--red)"/><text x="${W-68}" y="${y+5}" font-size="13" font-weight="700" fill="var(--ink)">${com(V[n-1],5)}</text><text x="10" y="${H-10}" font-size="13" fill="var(--mut)">${when(G.t[a])}</text><text x="${W-10}" y="${H-10}" text-anchor="end" font-size="13" fill="var(--mut)">acum</text>`;
   el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.innerHTML=g;
@@ -148,49 +161,52 @@ function show(){
   for(const t of T)sum[t.n]=(sum[t.n]||0)+t.pl;
   $('pn').textContent=p.name+' acum';$('px').textContent=has()?com(mid(p),5):'…';
   $('bal').textContent=usd(e);$('chg').textContent=sg(e-START);$('chg').className=e<START?'bad':'';
-  $('stat').textContent=(A.on?'':'Pauză: nu cumpără și nu vinde, dar oprirea pierderii rămâne activă. ')+(open.length?'Ține '+open.length+(open.length>1?' perechi: ':' pereche: ')+open.map(n=>BY[n].name).join(', ')+'.':A.on?'Așteaptă un preț ieftin.':'')+(o?` ${p.name} cumpărat la ${com(o.p,5)}, rezultat ${sg(fl(p))}.`:'')+(A.gap?' O parte din timpul cât pagina a fost închisă nu a putut fi recuperată.':'');
+  $('stat').textContent=(A.on?'':'Pauză: nu cumpără și nu vinde, dar oprirea pierderii rămâne activă. ')+(open.length?'Ține '+open.length+(open.length>1?' perechi: ':' pereche: ')+open.map(n=>BY[n].name).join(', ')+'.':!A.on?'':fast()&&(!G||G.t.length<=P.win)?`Adună prețuri: ${G?G.t.length:0} din ${P.win+1}.`:'Așteaptă un preț ieftin.')+(o?` ${p.name} cumpărat la ${com(o.p,5)}, rezultat ${sg(fl(p))}.`:'')+(A.gap?' O parte din timpul cât pagina a fost închisă nu a putut fi recuperată.':'');
   $('on').textContent=A.on?'Pauză':'Reia';
   for(const x of PAIRS){const r=ROW[x.n],[a,g,c]=r.children,h=A.pos[x.n],b=G&&band(x,G.t.length-1),v=(sum[x.n]||0)+fl(x);
     r.setAttribute('aria-pressed',x.n===P.sel);a.lastChild.textContent=has()?com(mid(x),5):'…';
     if(b){const d=b.b/P.k,z=d?((live()?mid(x):cl(x,G.t.length-1))-b.m)/d:0;g.querySelector('i').style.left=Math.max(1,Math.min(99,50+z/P.k*25))+'%';const[w1,pc]=side(z);g.lastChild.textContent=w1+' '+pc+'%';g.lastChild.style.fontWeight=pc>=P.pct?700:400;
       if(x===p){const u=z<=0?pc:100-pc;$('pc').firstChild.style.width=u+'%';$('pb').textContent='Cumpără '+u+'%';$('ps').textContent='Vinde '+(100-u)+'%'}}
     c.innerHTML=(h||sum[x.n]!=null?`<span class="${v<0?'bad':''}">${sg(v)}</span>`:'–')+(h?'<small>ține</small>':'')}
-  $('nums').innerHTML=[[T.length,'tranzacții încheiate'],[T.length?Math.round(w.length/T.length*100)+'%':'–','câștigătoare'],[usd(T.reduce((s,t)=>s+t.cost,0)),'plătit pe spread'],[hm(A.t0),'pornit, '+new Date(A.t0).toLocaleDateString('ro-RO',{day:'numeric',month:'long'})]].map(([b,s])=>`<div><b>${b}</b><small>${s}</small></div>`).join('');
+  const neg=open.reduce((s,n)=>s+Math.min(0,fl(BY[n])),0),D=T.map(t=>t.b-t.a).sort((a,b)=>a-b);
+  $('nums').innerHTML=[[sg(A.cash-START),'încasat din vânzări'],[sg(neg),'în perechile pe minus',neg<0],[D.length?dur(Math.max(0,D[D.length>>1])):'–','durata obișnuită'],[T.length,'tranzacții încheiate'],[T.length?Math.round(w.length/T.length*100)+'%':'–','câștigătoare'],[usd(T.reduce((s,t)=>s+t.cost,0)),'plătit pe spread'],[hm(A.t0),'pornit, '+new Date(A.t0).toLocaleDateString('ro-RO',{day:'numeric',month:'long'})]].map(([b,s,x])=>`<div><b class="${x?'bad':''}">${b}</b><small>${s}</small></div>`).join('');
   $('log').innerHTML=T.slice(-20).reverse().map(t=>`<tr><td><strong>${BY[t.n].name}</strong><br>${com(t.ap,5)}<small>${t.pc?'la '+t.pc+'%, ':''}${when(t.a)}</small><td><br>${com(t.bp,5)}<small>${when(t.b)}</small><td>${t.why}<td class="${t.pl<0?'bad':''}">${sg(t.pl)}`).join('')||'<tr><td colspan="4">Încă nicio tranzacție încheiată.';
   chart();
 }
 const num=c=>({t:+c.t,o:+c.o,h:+c.h,l:+c.l,c:+c.c}),ok=c=>c.t>0&&[c.o,c.h,c.l,c.c].every(v=>v>0&&isFinite(v));
 async function history(sym){
-  const r=await(await fetch('https://api.kraken.com/0/public/OHLC?pair='+sym.replace('/','')+'&interval='+P.iv,{cache:'no-store'})).json();
+  const r=await(await fetch('https://api.kraken.com/0/public/OHLC?pair='+sym.replace('/','')+'&interval='+P.sec/60,{cache:'no-store'})).json();
   const k=Object.keys(r.result||{}).find(k=>k!=='last');return k?r.result[k].map(a=>num({t:a[0]*1000,o:a[1],h:a[2],l:a[3],c:a[4]})).filter(ok):[];
 }
 async function connect(){
   const me=++gen;try{ws?.close()}catch{}
   seen=Date.now();got=new Set();$('net').textContent='Se conectează…';
-  await Promise.all(Object.entries(LEG).map(async([s,[c,inv]])=>{try{const H=await history(s);if(me===gen&&H.length){L[c].clear();H.forEach(x=>put(c,inv,x));got.add(c);dirty=true}}catch{}}));
+  if(!fast())await Promise.all(Object.entries(LEG).map(async([s,[c,inv]])=>{try{const H=await history(s);if(me===gen&&H.length){L[c].clear();H.forEach(x=>put(c,inv,x));got.add(c);dirty=true}}catch{}}));
   if(me!==gen)return;
   const w=ws=new WebSocket('wss://ws.kraken.com/v2');
-  w.onopen=()=>{const sub=p=>w.send(JSON.stringify({method:'subscribe',params:{symbol:Object.keys(LEG),...p}}));sub({channel:'ohlc',interval:P.iv});sub({channel:'ticker',event_trigger:'bbo'})};
+  w.onopen=()=>{const sub=p=>w.send(JSON.stringify({method:'subscribe',params:{symbol:Object.keys(LEG),...p}}));if(!fast())sub({channel:'ohlc',interval:P.sec/60});sub({channel:'ticker',event_trigger:'bbo'})};
   w.onmessage=e=>{
     if(me!==gen)return;seen=Date.now();for(const c in M)M[c].at=seen;let m;try{m=JSON.parse(e.data)}catch{return}
     if(!Array.isArray(m.data))return;
     for(const d of m.data){const l=LEG[d.symbol];if(!l)continue;
-      if(m.channel==='ohlc'){const c=num({t:Date.parse(d.interval_begin),o:d.open,h:d.high,l:d.low,c:d.close});if(ok(c)&&d.interval===P.iv){put(l[0],l[1],c);dirty=true;if(m.type==='snapshot')got.add(l[0])}}
+      if(m.channel==='ohlc'){const c=num({t:Date.parse(d.interval_begin),o:d.open,h:d.high,l:d.low,c:d.close});if(ok(c)&&!fast()&&d.interval===P.sec/60){put(l[0],l[1],c);dirty=true;if(m.type==='snapshot')got.add(l[0])}}
       else if(m.channel==='ticker'){const v=(+d.bid + +d.ask)/2;if(v>0)M[l[0]]={v:l[1]?1/v:v,at:seen}}}
     if(m.channel==='ticker'){$('net').textContent='Live, '+new Date().toLocaleTimeString('ro-RO');wait=3000;tick()}
   };
   w.onclose=()=>{if(me===gen){$('net').textContent='Deconectat, reîncerc…';setTimeout(()=>{if(me===gen)connect()},wait);wait=Math.min(60000,wait*2)}};
 }
 setInterval(()=>{
+  if(fast())sample();
   if(got.size===CUR.length){if(dirty)grid();if(G)step()}
   if(!document.hidden)show();
 },500);
 setInterval(()=>{for(const c of CUR)for(const t of L[c].keys()){if(L[c].size<=900)break;L[c].delete(t)}if(!document.hidden&&Date.now()-seen>Math.max(20000,wait+5000))connect()},5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-seen>5000)connect()});
 $('set').innerHTML=S.map(([k,n,a,b,s,,,h])=>`<label><span>${n}<output id="o-${k}"></output></span><input id="${k}" type="range" min="${a}" max="${b}" step="${s}"><small>${h}</small></label>`).join('');
-const sync=()=>{S.forEach(s=>{$(s[0]).value=P[s[0]];$('o-'+s[0]).textContent=s[6](P[s[0]])});$('iv').value=P.iv};
+const sync=()=>{S.forEach(s=>{$(s[0]).value=P[s[0]];$('o-'+s[0]).textContent=s[6](P[s[0]])});$('iv').value=P.sec;$('only').checked=P.only;$('stop').disabled=P.only;$('tp').disabled=!P.only};
 S.forEach(s=>$(s[0]).oninput=e=>{P[s[0]]=+e.target.value;setK();sync();save()});
-$('iv').onchange=e=>{P.iv=+e.target.value;A.last=0;clear();save();connect()};
+$('iv').onchange=e=>{P.sec=+e.target.value;A.last=0;last=0;clear();save();connect()};
+$('only').onchange=e=>{P.only=e.target.checked;sync();save()};
 $('on').onclick=()=>{A.on=!A.on;save();show()};
 let arm=0;$('zero').onclick=()=>{if(!arm){$('zero').textContent='Sigur? Șterge contul virtual';arm=setTimeout(()=>{arm=0;$('zero').textContent='Ia-o de la zero'},4000);return}clearTimeout(arm);arm=0;$('zero').textContent='Ia-o de la zero';A=fresh();save();show()};
 const ro=new ResizeObserver(chart);ro.observe($('chart'));sync();show();connect();
