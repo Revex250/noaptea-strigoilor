@@ -5,103 +5,95 @@
 <meta name="claude:search" content="Joc 3D de construit orașe în browser, în limba română. Începi o colonie în Pax Romana, cu forum, terme, templu și amfiteatru, apoi orașul trece prin secole până în anul 1800, cu fabrici, vapoare și Turnul de Fier. City builder, strategie economică cu lanțuri de producție, telefon și PC.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Vollkorn+SC:wght@700;900&display=swap">
 <style>
-:root{color-scheme:dark;--p:#133b40f5;--p2:#1f5358;--cr:#fbf0d9;--cu:#e0854a;--ok:#9fd67a;--bad:#ff8a70}
+:root{color-scheme:light;--p:#f4f0e4f7;--b:#e2dccb;--ink:#17363a;--ac:#b04a1c;--ln:#17363a26;--ok:#2c7434;--bad:#bb2d18;--gd:#d8a23a}
+body.roma{--p:#f7eedef7;--b:#ead9c0;--ink:#40201b;--ac:#a3341f;--ln:#40201b26}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:#2f8f9a;color:var(--cr);font:500 16px/1.35 "Alegreya Sans",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+body{margin:0;background:#2f8f9a;color:var(--ink);font:500 16px/1.35 "Alegreya Sans",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#fx{pointer-events:none}
 h1,h2,h3{font-family:"Vollkorn SC",Georgia,serif;margin:0;line-height:1.05}
-button{font:inherit;color:inherit;border:0;cursor:pointer;background:var(--p2);border-radius:8px;touch-action:manipulation;min-height:44px}
-button:focus-visible{outline:3px solid #fff}
-button:disabled{opacity:.5;cursor:default}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:var(--b);border-radius:9px;touch-action:manipulation;min-height:44px}
+button:focus-visible{outline:3px solid var(--gd);outline-offset:1px}button:disabled{opacity:.45;cursor:default}
 [hidden]{display:none!important}
-.go{background:#b9501f;font-weight:800}
-svg.i{width:22px;height:22px;flex:none;vertical-align:-5px}
+.go{background:var(--ac);color:#fff;font-weight:800}.on{background:var(--ink);color:#fbf3e2}
+.y{color:var(--ok)}.n{color:var(--bad)}
+svg.i{width:22px;height:22px;flex:none;vertical-align:-5px;filter:drop-shadow(0 0 .7px #000a) drop-shadow(0 0 .5px #0008)}.g{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;flex:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style></head><body>
-<canvas id="c"></canvas><canvas id="fx"></canvas>
-
-<style>
-#top{position:fixed;left:0;right:0;top:0;background:var(--p);border-bottom:3px solid var(--cu);z-index:3}
-#r1{display:flex;gap:14px;align-items:center;padding:7px 12px;font-weight:700;overflow-x:auto;white-space:nowrap;touch-action:pan-x;scrollbar-width:none}
-#r1 b{font-size:20px}#r1 small{font-size:14px;color:var(--ok)}#r1 small.neg{color:var(--bad)}
-#r1 span{flex:none;display:flex;gap:5px;align-items:center}#r1 i{width:12px;height:12px;border-radius:50%}
-#goods{display:flex;gap:4px;overflow-x:auto;padding:0 8px 7px;touch-action:pan-x;scrollbar-width:none}
-#goods span{display:flex;gap:4px;align-items:center;background:#0b282c;border-radius:6px;padding:3px 7px;font-weight:700;font-size:15px;flex:none}
-#goods .full{color:#ffd27a}#goods .zero{opacity:.5}
-#side{position:fixed;right:8px;top:calc(var(--th,90px) + 8px);display:grid;gap:6px;z-index:2}
-#side button{position:relative;width:46px;height:46px;background:var(--p);border:1px solid #ffffff2b;font-weight:800;display:grid;place-items:center}
-#obj{position:fixed;left:8px;top:calc(var(--th,90px) + 8px);max-width:min(300px,calc(100% - 76px));background:var(--cr);color:#23302f;border-radius:8px;padding:8px 12px;z-index:2;text-align:left;border-left:0;min-height:0;box-shadow:0 3px 10px #0004}
-#obj b{display:block;font-size:17px}#obj span{font-size:15px;line-height:1.25;display:block}
-#obj i{display:block;height:6px;border-radius:3px;background:#23302f2b;margin:6px 0 4px;overflow:hidden}#obj i u{display:block;height:100%;background:#4f8f3a}#obj em{font-style:normal;font-weight:800;font-size:14px;display:flex;gap:4px;align-items:center}
-#side sup{position:absolute;right:-5px;top:-5px;background:#d8452a;border-radius:10px;min-width:20px;height:20px;font-size:13px;line-height:20px;text-align:center;padding:0 4px}
-#r1{cursor:pointer}#fps{position:fixed;left:8px;bottom:calc(var(--bh,64px) + 6px);z-index:2;font-weight:700;font-size:13px;background:#0008;padding:2px 7px;border-radius:5px;pointer-events:none}
-#top,#bot,#side,#obj{zoom:var(--z,1)}
-#toast{position:fixed;left:50%;top:calc(var(--th,90px) + 122px);transform:translateX(-50%);background:#0b282cee;padding:9px 16px;border-radius:8px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:4;text-align:center;max-width:88%}
-</style>
-<div id="top" hidden><div id="r1"></div><div id="goods"></div></div>
-<button id="obj" hidden></button>
-<div id="side" hidden>
-<button id="pz" aria-label="Pauză"></button><button id="spd" aria-label="Viteza jocului">1×</button>
-<button id="rot" aria-label="Rotește camera"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 12a7 7 0 1 1-2-5M18 2v5h-5"/></svg></button>
-<button id="hop" aria-label="Cealaltă insulă" hidden><svg width="26" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 16h20l-3 5H6zM12 14V3l7 8h-7"/></svg></button>
-<button id="wrn" aria-label="Arată problema următoare" hidden><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 3l10 18H2zM12 10v5M12 17v2"/></svg><sup></sup></button>
-<button id="men" aria-label="Meniu"><svg width="24" height="24" stroke="currentColor" stroke-width="3"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div>
-<div id="toast" role="status"></div>
-
-<style>
-#bot{position:fixed;left:0;right:0;bottom:0;z-index:3;background:var(--p);border-top:3px solid var(--cu)}
-#tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px;max-width:760px;margin:auto}
-#tabs button{font-weight:700;font-size:13px;line-height:1.1;padding:5px 1px 4px;min-height:54px;display:grid;justify-items:center;align-content:center;gap:2px}#tabs svg{width:24px;height:24px}#tabs .on{background:var(--cr);color:#133b40}
-#list{display:flex;gap:7px;overflow-x:auto;padding:9px 9px 3px;touch-action:pan-x}
-#list button{position:relative;flex:none;width:156px;text-align:left;padding:8px 10px;display:grid;align-content:start;gap:2px;font-size:14px;line-height:1.25}
-#list b{font-size:16px}#list button.on{background:var(--cr);color:#133b40}#list em{font-style:normal;opacity:.85}#list img,#list .ph{width:100%;height:76px;object-fit:contain;display:block;background:#ffffff14;border-radius:6px;margin-bottom:3px}#list .lock img{filter:grayscale(1) brightness(.6)}#list .lock{opacity:.75}
-#act{display:flex;gap:8px;align-items:center;padding:8px 9px 0;max-width:760px;margin:auto}#act span{flex:1;font-size:15px;line-height:1.2}#act button{padding:6px 14px;font-weight:800}#act #ro{width:46px;padding:0;display:grid;place-items:center}
-.st{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:2px 8px;font-size:15px}.st>*{padding:4px 0;border-top:1px solid #ffffff22}.st b{border:0;font-size:14px;opacity:.8}.st :nth-child(4n){font-weight:800}
-@media(max-height:500px){#top{display:flex}#r1{flex:none;padding:5px 10px}#goods{align-items:center;padding:5px 8px}#side{grid-auto-flow:column}#obj{max-width:260px}#tabs button{min-height:40px;grid-auto-flow:column;justify-content:center;gap:6px}#tabs svg{width:19px;height:19px}#list img,#list .ph{height:44px}#list em{display:none}#info{max-height:52vh}}
-.cost{display:flex;flex-wrap:wrap;gap:2px 8px;font-weight:800}.cost svg.i{width:17px;height:17px;vertical-align:-3px}.cost .no{color:var(--bad)}.on .cost .no{color:#b02a10}
-#info{padding:11px 14px 6px;max-width:760px;margin:auto;max-height:46vh;overflow-y:auto;touch-action:pan-y}
-#info h3{font-size:22px;padding-right:44px}#info p{margin:4px 0}#info h3+p{padding-right:44px}#info .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#info .row button{padding:8px 14px;font-weight:700}
-#x{position:absolute;right:8px;top:8px;width:44px;font-size:22px}
-.need{display:flex;flex-wrap:wrap;gap:4px 14px;font-weight:700}.y{color:var(--ok)}.n{color:var(--bad)}
-.tr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr);gap:8px;align-items:center;padding:4px 0;border-top:1px solid #ffffff22}
-.tr div{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.tr button{font-size:14px;padding:2px}.tr .on{background:var(--cr);color:#133b40;font-weight:800}
-</style>
-<div id="fps" hidden></div>
-<div id="bot" hidden><button id="x" hidden aria-label="Închide">×</button><div id="info" hidden></div><div id="act" hidden><span id="ah"></span><button id="ro" aria-label="Rotește clădirea"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 12a7 7 0 1 1-2-5M18 2v5h-5"/></svg></button><button id="ao" class="go">Construiește</button><button id="ac">Gata</button></div><div id="list" hidden></div>
-<div id="tabs"><button data-t="road"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 21L10 3M17 21L14 3M12 4v3M12 10v4M12 17v4"/></svg>Drum</button><button data-t="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12l9-8 9 8M6 10v10h12V10M10 20v-6h4v6"/></svg>Case</button><button data-t="prod"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21V11l6 4v-4l6 4V4h4v17zM7 18h2M12 18h2"/></svg>Ateliere</button><button data-t="serv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-5 9 5zM5 10v8M10 10v8M14 10v8M19 10v8M3 21h18"/></svg>Oraș</button><button data-t="port"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 15h18l-3 6H6zM12 15V3l6 8h-6M12 5l-5 7h5"/></svg>Comerț</button><button data-t="del"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 14h8l1-14M10 11v6M14 11v6"/></svg>Șterge</button></div></div>
-
-<style>
-.scr{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:5vh 20px 6vh;background:linear-gradient(#0f4a5599,#0f4a5500 35%,#0c2f34f2 85%)}
-.scr h1{font-weight:900;font-size:clamp(50px,13vw,104px);text-shadow:0 4px 0 #8f3d17,0 8px 24px #0007}
-.scr div{display:grid;gap:12px;justify-items:center;max-width:460px}.scr p{margin:0;font-size:18px}.scr button{font-size:20px;padding:11px 30px;min-width:240px}
-body.roma{--p:#4a1c20f5;--p2:#743033;--cu:#d9a441}body.roma #goods span{background:#2c0f12}
-#ep{justify-content:center;gap:18px;background:#0b0c12d9}#ep h1{font-variant-numeric:tabular-nums}
-#win{justify-content:center;gap:22px;background:#0c2f34e0}
-</style>
-<div id="menu" class="scr"><h1>Insula<br>Aburului</h1><div id="mb"><p id="mt">Începe în Pax Romana, ridică un amfiteatru și du-ți orașul până în anul 1800.</p><div id="slots"></div><div id="mr"><button data-o="set">Setări</button><button data-o="help">Cum se joacă</button></div></div></div>
-<style>
-.scr #mb{width:100%;max-width:520px;gap:14px}.scr #slots{width:100%;max-width:none;gap:8px}
-#slots .sl{display:flex;gap:8px;width:100%;max-width:none}#slots button{min-width:0;font-size:17px;padding:9px 14px;text-align:left;line-height:1.25}#slots .m{flex:1}#slots b{display:block;font-size:20px}#slots .d{width:52px;text-align:center;padding:0}
-.scr #mr{display:flex;gap:8px;width:100%;max-width:none}#mr button{flex:1;min-width:0;font-size:17px;padding:9px}
-.mod{position:fixed;inset:0;z-index:12;background:#06181bc9;display:grid;place-items:center;padding:12px}
-.mod>div{background:#133b40;border:2px solid var(--cu);border-radius:12px;width:min(560px,100%);max-height:100%;overflow-y:auto;touch-action:pan-y;padding:16px 18px 18px}
-body.roma .mod>div{background:#4a1c20}
-.mod h2{font-size:30px;margin-bottom:8px}.mod h3{font-size:21px;margin:18px 0 6px;color:#ffd99a}.mod p{margin:6px 0}
-.mod .f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:6px 12px;align-items:center;padding:6px 0;border-top:1px solid #ffffff1f}
-.seg{display:flex;gap:4px}.seg button{flex:1;font-size:15px;padding:3px 4px;background:#0004}.seg .on{background:var(--cr);color:#133b40;font-weight:800}
-.mod input[type=range]{width:100%;height:44px;accent-color:var(--cu)}
-.mod input[type=text],.mod textarea{width:100%;font:inherit;font-size:16px;color:#23302f;background:var(--cr);border:0;border-radius:8px;padding:10px;user-select:text;-webkit-user-select:text}
+/* sus */
+#top,#bot,#side,#left{zoom:var(--z,1)}
+#top{position:fixed;left:8px;right:62px;top:8px;z-index:3;display:grid;gap:5px;justify-items:start;pointer-events:none}#top>*{pointer-events:auto;max-width:100%}
+#r1{display:flex;min-height:46px;padding:0;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;white-space:nowrap;background:var(--p);border-radius:12px;box-shadow:0 2px 8px #0003;text-align:left}
+#r1 span{flex:none;display:grid;grid-template-columns:auto auto;column-gap:6px;align-items:center;padding:4px 11px;line-height:1.05;border-left:1px solid var(--ln)}#r1 span:first-child{border:0}
+#r1 b{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}#r1 small{font-size:13px;font-weight:700;grid-column:2}#r1 svg,#r1 i{grid-row:1/3}#r1 i{width:9px;height:28px;border-radius:5px}
+#goods{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;background:none;padding:0;border-radius:8px;min-height:0;text-align:left}
+#goods span{position:relative;flex:none;display:flex;gap:4px;align-items:center;background:var(--p);border-radius:8px;padding:4px 8px 6px;font-weight:800;font-size:15px;overflow:hidden;box-shadow:0 1px 4px #0002}
+#goods svg.i{width:20px;height:20px}#goods u{position:absolute;left:0;bottom:0;height:3px;background:var(--ok)}#goods .lo u{background:var(--bad)}#goods .lo{color:var(--bad)}#goods .full u{background:var(--gd)}
+#side{position:fixed;right:8px;top:8px;display:grid;gap:6px;z-index:3}
+#side button{width:46px;height:46px;background:var(--p);font-weight:800;display:grid;place-items:center;box-shadow:0 2px 8px #0003}#side .on{background:var(--ink)}
+/* stânga: obiectiv și consilier */
+#left{position:fixed;left:8px;top:calc(var(--th,90px) + 14px);width:min(292px,calc(100% - 74px));z-index:2;display:grid;gap:6px;pointer-events:none}#left>*,#adv button{pointer-events:auto}
+#obj{background:var(--ink);color:#fbf3e2;padding:8px 12px;text-align:left;min-height:0;box-shadow:0 2px 8px #0003}
+#obj b{display:flex;justify-content:space-between;gap:8px;font-size:16px;line-height:1.2}#obj b u{text-decoration:none;color:#f0c870}#obj span{font-size:15px;line-height:1.25;display:block}
+#obj i{display:block;height:5px;border-radius:3px;background:#ffffff30;margin:6px 0 4px;overflow:hidden}#obj i u{display:block;height:100%;background:#f0c870}#obj em{font-style:normal;font-weight:700;font-size:14px;color:#f0c870}
+#adv{display:grid;gap:5px;pointer-events:none}#adv button{display:flex;gap:9px;align-items:center;text-align:left;background:var(--p);padding:5px 10px 5px 8px;box-shadow:0 2px 8px #0003;line-height:1.15;font-size:15px;min-height:44px}
+#adv b{display:block;font-size:15px}#adv small{font-size:14px;color:var(--ac);font-weight:800}#adv .g{color:var(--bad)}#adv .up .g{color:var(--ok)}
+#toast{position:fixed;left:50%;bottom:calc(var(--bh,80px) + 14px);transform:translateX(-50%);background:var(--ink);color:#fbf3e2;padding:9px 16px;border-radius:9px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:4;text-align:center;width:max-content;max-width:88%}
+#fps{position:fixed;right:62px;top:12px;z-index:4;font-weight:700;font-size:13px;background:#000a;color:#fff;padding:2px 7px;border-radius:5px;pointer-events:none}
+/* jos */
+#bot{position:fixed;left:0;right:0;bottom:0;z-index:3;display:grid;justify-items:center;gap:6px;padding:0 8px 8px;pointer-events:none}#bot>*{pointer-events:auto}
+#pan{position:relative;width:min(860px,100%);background:var(--p);border-radius:14px;box-shadow:0 3px 14px #0004;overflow:hidden}
+#tabs{display:grid;grid-template-columns:minmax(0,1.45fr) repeat(4,minmax(0,1fr));gap:5px;width:min(520px,100%);background:var(--p);border-radius:16px;padding:5px;box-shadow:0 3px 14px #0004}
+#tabs button{display:grid;justify-items:center;align-content:center;gap:1px;font-weight:700;font-size:14px;line-height:1.1;min-height:54px;padding:4px 1px;background:none;border-radius:12px}#tabs .main{background:var(--ac);color:#fff}#tabs .on{background:var(--ink);color:#fbf3e2}
+#cats{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x;padding:8px 10px 0}#cats button{flex:none;padding:0 14px;font-weight:700;font-size:15px;min-height:44px}
+#list{display:flex;gap:9px;overflow-x:auto;padding:8px 10px 10px;touch-action:pan-x;align-items:stretch}
+.ch{flex:none;border:1px solid var(--ln);border-radius:11px;padding:5px 7px 7px}.ch h4{margin:0 0 4px;font-size:15px;display:flex;gap:5px;align-items:center;font-weight:800;line-height:1.2;white-space:nowrap}.ch h4 small{font-size:14px;margin-left:auto;padding-left:10px}
+.ch div{display:flex;gap:3px;align-items:center}.ch div>svg{width:14px;opacity:.6}
+.cd{width:112px;text-align:left;padding:5px 7px 6px;display:grid;align-content:start;gap:1px;align-self:stretch;font-size:14px;line-height:1.15}.cd b{font-size:15px;line-height:1.1}.cd img,.cd .ph{width:100%;height:58px;object-fit:contain;display:block}.lock{opacity:.6}.lock img{filter:grayscale(1)}
+.cost{display:flex;flex-wrap:wrap;gap:1px 7px;font-weight:800}.cost svg.i{width:16px;height:16px;vertical-align:-3px}.cost .no{color:var(--bad)}.on .cost .no{color:#ffb09c}.go .cost .no{color:#ffd9c9}
+#act{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--ln)}#act>span{flex:1;font-size:15px;line-height:1.2}#act span b{display:block}#act button{padding:4px 13px;font-weight:800}#act #ro{width:46px;padding:0;display:grid;place-items:center}
+#info{padding:12px 14px 12px;max-height:44vh;overflow-y:auto;touch-action:pan-y}#info h3{font-size:22px;padding-right:48px}#info p{margin:4px 0}#info h3+p{padding-right:48px}
+#x{position:absolute;right:8px;top:8px;width:44px;font-size:22px;z-index:1}
+.ac{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin-top:9px}.ac button{display:grid;justify-items:center;align-content:center;gap:2px;font-weight:700;font-size:14px;line-height:1.1;min-height:58px;padding:5px 3px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row button{padding:8px 14px;font-weight:700}
+.need{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:4px 12px;font-weight:700}.need span{display:flex;gap:5px;align-items:center}.need i{flex:1;max-width:46px;height:6px;border-radius:3px;background:var(--ln);overflow:hidden;margin-left:auto}.need i u{display:block;height:100%;background:currentColor}
+.tr{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.6fr);gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--ln)}.tr div{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.tr button{font-size:14px;padding:2px;line-height:1.1}.tr .on{font-weight:800}.tr span{line-height:1.2}.tr small{display:block;font-size:14px;font-weight:700}
+.st{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:0 8px;font-size:15px}.st>*{padding:4px 0;border-top:1px solid var(--ln)}.st b{border:0;font-size:14px}.st :nth-child(4n){font-weight:800}
+@media(max-height:500px){#left{top:62px;width:250px}#adv button:nth-child(n+2){display:none}#obj span,#obj em{display:none}#top{grid-auto-flow:column;justify-content:start}#goods{align-items:center}#side{grid-auto-flow:column;top:8px}#top{right:320px}#tabs button{min-height:42px;grid-auto-flow:column;justify-content:center;gap:6px}#tabs .g{width:19px}.cd{width:104px}.cd img,.cd .ph{height:34px}#cats button{min-height:36px}#cats{padding-top:5px}#list{padding:5px 10px 6px}#info{max-height:50vh}#fps{top:60px;right:8px}}
+@media(max-width:560px){#act{flex-wrap:wrap}#act>span{flex:1 0 100%}#act #ao{flex:1}}
+/* ecrane */
+.scr{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:5vh 20px 5vh;color:#fbf3e2;background:linear-gradient(#10343a80,#10343a00 35%,#0c2529e6 88%)}
+.scr h1{font-weight:900;font-size:clamp(50px,13vw,104px);text-shadow:0 4px 0 #7d2a16,0 8px 24px #0007}
+.scr>div{display:grid;gap:12px;justify-items:center;width:100%;max-width:500px}.scr p{margin:0;font-size:18px;text-shadow:0 1px 4px #000}.scr button{font-size:19px;padding:10px 26px;color:var(--ink);background:var(--p)}.scr .go{background:var(--ac);color:#fff}
+#ep,#win{justify-content:center;gap:20px;background:#0c1b1ee0}#ep h1{font-variant-numeric:tabular-nums}
+#slots{display:grid;gap:8px;width:100%}#slots .sl{display:flex;gap:8px}#slots button{font-size:16px;padding:8px 14px;text-align:left;line-height:1.25}#slots .m{flex:1}#slots b{display:block;font-size:20px}#slots .d{width:62px;text-align:center;padding:0}
+#mr{display:flex;gap:8px;width:100%}#mr button{flex:1;font-size:17px;padding:9px}
+.mod{position:fixed;inset:0;z-index:12;background:#0b2326b8;display:grid;place-items:center;padding:12px}
+.mod>div{background:var(--p);border-radius:14px;width:min(560px,100%);max-height:100%;overflow-y:auto;touch-action:pan-y;padding:18px 18px 18px;box-shadow:0 8px 30px #0006}
+.mod h2{font-size:30px;margin-bottom:8px}.mod h3{font-size:21px;margin:18px 0 6px;color:var(--ac)}.mod p{margin:6px 0}
+.mod .f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:6px 12px;align-items:center;padding:6px 0;border-top:1px solid var(--ln)}
+.seg{display:flex;gap:4px}.seg button{flex:1;font-size:15px;padding:3px 4px}.seg .on{font-weight:800}
+.mod input[type=range]{width:100%;height:44px;accent-color:var(--ac)}
+.mod input[type=text],.mod textarea{width:100%;font:inherit;font-size:16px;color:#23302f;background:#fff;border:1px solid var(--ln);border-radius:8px;padding:10px;user-select:text;-webkit-user-select:text}
 .mod .big{display:grid;gap:8px;margin-top:14px}.mod .big button{font-size:18px;font-weight:700;padding:9px}
 .mod li{margin:5px 0}.mod ol,.mod ul{padding-left:22px;margin:6px 0}
 @media(max-width:460px){.mod .f{grid-template-columns:1fr;gap:3px}}
 @media(max-height:500px){.scr{flex-direction:row;justify-content:center;gap:24px;overflow-y:auto}.scr h1{font-size:50px}}
-</style>
+</style></head><body>
+<canvas id="c"></canvas><canvas id="fx"></canvas>
+
+
+<div id="top" hidden><button id="r1" aria-label="Situația orașului"></button><button id="goods" aria-label="Marfă și comerț"></button></div>
+<div id="left" hidden><button id="obj"></button><div id="adv"></div></div>
+<div id="side" hidden><button id="men" aria-label="Meniu"><svg class="g" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button><button id="pz" aria-label="Pauză"></button><button id="spd" aria-label="Viteza jocului">1×</button><button id="rot" aria-label="Rotește camera"><svg class="g" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5M18 2v5h-5"/></svg></button><button id="hop" aria-label="Cealaltă insulă" hidden><svg class="g" viewBox="0 0 24 24"><path d="M3 16h18l-3 5H6zM12 14V3l6 8h-6"/></svg></button></div>
+<div id="toast" role="status"></div><div id="fps" hidden></div>
+<div id="bot" hidden><div id="pan" hidden><button id="x" hidden aria-label="Închide">×</button><div id="act" hidden><span id="ah"></span><button id="ro" aria-label="Rotește clădirea"><svg class="g" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5M18 2v5h-5"/></svg></button><button id="pl">Plan</button><button id="ao" class="go">Construiește</button><button id="ac" aria-label="Închide unealta">×</button></div><div id="cats" hidden></div><div id="list" hidden></div><div id="info" hidden></div></div><div id="tabs"></div></div>
+<div id="menu" class="scr"><h1>Insula<br>Aburului</h1><div><p id="mt">Începe în Pax Romana, ridică un amfiteatru și du-ți orașul până în anul 1800.</p><div id="slots"></div><div id="mr"><button data-o="set">Setări</button><button data-o="help">Cum se joacă</button></div></div></div>
+
 <div id="mset" class="mod" hidden role="dialog" aria-label="Setări"><div><h2>Setări</h2><div id="sets"></div><div class="big"><button class="go" data-c="mset">Gata</button><button id="srs">Setările de la început</button></div></div></div>
 <div id="mhelp" class="mod" hidden role="dialog" aria-label="Cum se joacă"><div><h2>Cum se joacă</h2>
-<h3>Comenzi pe telefon</h3><ul><li>Un deget mută harta, două degete apropie și rotesc.</li><li>Alegi o clădire de jos, apeși pe hartă unde o vrei, apoi pe Construiește.</li><li>La Drum, tragi cu un deget. Harta o muți cu două.</li></ul>
-<h3>Comenzi pe PC</h3><ul><li>WASD mută harta, rotița apropie, Q și E rotesc.</li><li>R întoarce clădirea, Spațiu pune pauză, Esc închide.</li></ul>
-<h3>Cum crește orașul</h3><ol><li>Urmează cartonașul din stânga sus, el îți spune pasul următor.</li><li>Oamenii plătesc pentru ce primesc și lucrează în ateliere.</li><li>Dacă un atelier stă, apasă pe el și vezi ce îi lipsește.</li><li>O casă plină și mulțumită poate fi avansată. Păstrează însă destui oameni simpli la muncă.</li><li>Apasă pe bani, sus, ca să vezi ce produci și ce consumi.</li></ol><div class="big"><button class="go" data-c="mhelp">Am înțeles</button></div></div></div>
+<h3>Pe telefon</h3><ul><li>Un deget mută harta, două degete apropie și rotesc.</li><li>Construiește, alegi clădirea, apeși pe hartă unde o vrei, apoi butonul Construiește.</li><li>La Drum tragi cu un deget. Harta o muți cu două.</li></ul>
+<h3>Pe PC</h3><ul><li>WASD mută harta, rotița apropie, Q și E rotesc.</li><li>B construiește, T drum, C copiază, M mută, U avansează, X șterge.</li><li>P pune planuri, R întoarce clădirea, Ctrl+Z anulează, Spațiu pune pauză.</li></ul>
+<h3>Cum crește orașul</h3><ol><li>Cartonașul din stânga îți spune pasul următor.</li><li>Sub el, consilierul îți arată ce lipsește. Apasă pe sfat și te duce direct la soluție.</li><li>În Construiește, clădirile sunt puse în ordinea în care lucrează una pentru alta. Lângă fiecare marfă vezi dacă faci destul.</li><li>Dacă nu ajung resursele, pune un plan. Se ridică singur când ajung.</li><li>În Unelte ai copiere, mutare și vederi colorate peste oraș.</li></ol><div class="big"><button class="go" data-c="mhelp">Am înțeles</button></div></div></div>
 <div id="mpau" class="mod" hidden role="dialog" aria-label="Pauză"><div><h2 id="pn"></h2><p id="pi"></p><div class="big"><button class="go" data-c="mpau">Continuă</button><button data-o="set">Setări</button><button data-o="help">Cum se joacă</button><button id="cpy">Copiază codul orașului</button><button id="full">Ecran complet</button><button id="toM">Salvează și ieși la meniu</button></div></div></div>
 <div id="mnew" class="mod" hidden role="dialog" aria-label="Oraș nou"><div><h2>Oraș nou</h2><p><label for="cn">Numele orașului</label></p><input type="text" id="cn" maxlength="20" autocomplete="off"><h3>Dificultate</h3><div class="seg" id="df"><button data-v="0">Ușor</button><button data-v="1">Normal</button><button data-v="2">Greu</button></div><p id="dt"></p><div class="big"><button class="go" id="nst">Fondează orașul</button><button data-c="mnew">Înapoi</button></div><h3>Ai un cod?</h3><textarea id="code" rows="2" aria-label="Codul orașului" placeholder="Lipește aici codul unui oraș"></textarea><div class="big"><button id="imp">Încarcă din cod</button></div></div></div>
 <div id="ep" class="scr" hidden><h1 id="ey">100</h1><div><p id="et">Pax Romana se încheie. Secolele trec peste oraș...</p><button class="go" id="eb" hidden>Intră în anul 1800</button></div></div>
@@ -260,7 +252,7 @@ let svT=0,trading=0,amT=0;
 function leap(){setEra(1);obj=10;relink();dirty=true}
 function tick(dt){ // dt în secunde de joc
  const m=dt/60;gt+=dt;let inc=0;capV=60+30*cnt('depozit');
- svT-=dt;if(svT<=0){svT=1;const ss=B.filter(b=>BD[b.t].ra&&b.ok);for(const b of B)if(b.t=='casa'){b.sv={};for(const s of ss)if(Math.hypot(s.x+1.5-b.x-1,s.z+1.5-b.z-1)<=BD[s.t].ra)b.sv[s.t]=1}}
+ svT-=dt;if(svT<=0){svT=1;if(PL.length&&!headless)plansTick();const ss=B.filter(b=>BD[b.t].ra&&b.ok);for(const b of B)if(b.t=='casa'){b.sv={};for(const s of ss)if(Math.hypot(s.x+1.5-b.x-1,s.z+1.5-b.z-1)<=BD[s.t].ra)b.sv[s.t]=1}}
  POP=[0,0,0];WK=[0,0,0];const use={};
  for(const b of B){if(b.t=='casa'){POP[b.l]+=b.p;for(const g in ND[b.l]){const k=b.l+g;use[k]=(use[k]||0)+ND[b.l][g][0]*b.p/TN[b.l][2]*m}}else if(BD[b.t].w&&b.ok&&!b.off)WK[BD[b.t].w[1]]+=BD[b.t].w[0];inc-=(b.off?.3:1)*BD[b.t].up*(BD[b.t].up>0?DFU[dif]:1)}
  for(let i=0;i<3;i++){EF[i]=WK[i]?clamp(POP[i]/WK[i],0,1):1;PK[i]=Math.max(PK[i],Math.round(POP[i]))}
@@ -525,12 +517,14 @@ const mS=g=>{const m=new T3.Mesh(g,mat);m.castShadow=true;m.visible=false;scene.
 const trader=mS(shipG),ferry=mS(shipG),boats=[...Array(10)].map(()=>mS(boatG));
 trader.scale.setScalar(1.25);
 const galG=mk([hull(.8,.5,3.2,0x7a4a30),hull(.83,.09,3.24,0xa8402e),{p:[bx(.5,.03,2.3,0xb98253,0,0,0)],x:0,y:.2,z:-.1},...mast(.15,1.75),yard(1.5,1.7,.18),...sail(1.4,1.05,0,1.12,.2),...[-.42,0,.42].map(x=>lit(bx(.13,.98,.012,0xa8402e,x,.64,.2+(x?.2:.31)),11)),...[-1,1].flatMap(k=>[...Array(9)].map((_,i)=>[new T3.BoxGeometry(.75,.018,.03),0x8a5a38,k*.68,.02,-1+i*.22,0,k*-.18,k*-.3])),bx(.05,.5,.05,WD,0,.3,-1.45,0,-.4),lit(cy(.04,.02,.1,0xf0c24a,0,.75,-1.62,8),7),...amph(.12,.23,.7),...amph(-.12,.23,.75),...amph(0,.23,.9),...crate(0,.23,-.6,.2)]);
-function eraGfx(){lampA.count=lampR.count=0;lampM=era?lampA:lampR;for(const m of[...PMA,...PMR])m.count=0;PM=era?PMA:PMR;trader.geometry=era?shipG:galG;movers=[];dirty=true}
+function eraGfx(){planD=true;lampA.count=lampR.count=0;lampM=era?lampA:lampR;for(const m of[...PMA,...PMR])m.count=0;PM=era?PMA:PMR;trader.geometry=era?shipG:galG;movers=[];dirty=true}
 let trT=0,feT=0;
 /* selecție */
 const gMat=new T3.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.75}),ghost=new T3.Mesh(GG.casa0,gMat);ghost.visible=false;scene.add(ghost);
 const pad=new T3.Mesh(new T3.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T3.MeshBasicMaterial({color:0x7dff7a,transparent:true,opacity:.45,depthTest:false}));pad.visible=false;pad.renderOrder=5;scene.add(pad);
 const circ=new T3.Mesh(new T3.RingGeometry(.975,1,64).rotateX(-Math.PI/2),new T3.MeshBasicMaterial({color:0xfff3c0,transparent:true,opacity:.9,depthTest:false}));circ.visible=false;circ.renderOrder=5;scene.add(circ);
+const plG=new T3.Group(),plMat=new T3.MeshLambertMaterial({vertexColors:true,color:0x7fc6f2,transparent:true,opacity:.55,emissive:0x0f3a58});scene.add(plG);
+function plDraw(){planD=false;plG.clear();for(const p of PL){const s=sz(p.t),m=new T3.Mesh(GG[gk(p.t=='casa'?'casa0':p.t)],plMat),f={t:p.t,x:p.x,z:p.z,r:0};face(f);m.position.set(p.x+s/2,Y0,p.z+s/2);m.rotation.y=((f.r+(BD[p.t].sea?0:p.k||0))%4)*Math.PI/2;plG.add(m)}}
 
 /* mișcare pe drumuri */
 let smoke=[];
@@ -552,57 +546,92 @@ function music_(dt){if(!AC||mute||!st.mu)return;mt-=dt;if(mt>0)return;mt=.42;con
 
 /* ---------- Joc nou, salvare ---------- */
 const KEYS=['insula-aburului','insula-aburului-2','insula-aburului-3'];let playing=false,headless=false,dirty=true,speed=1,sel=null,tool=null,gx=0,gz=0,gOn=false;
-function fresh(s,e=0){setEra(e);amT=0;gen(s);B=[];nid=1;own2=false;stock={};for(const g in GN)stock[g]=0;stock.scanduri=50;stock.peste=15;money=DFM[dif];rotK=0;mode_={};obj=0;PK=[0,0,0];POP=[0,0,0];sup={};won=false;flow=0;gt=0;movers=[];add('port',...ports[1]);for(let q=1;q<5;q++)occ[ix(ports[1][0]+1,ports[1][1]-q)]=-1;capV=60;relink();terrain();dirty=true;C.x=C1[0];C.z=ports[1][1]-3;C.d=30;C.a=0}
+function fresh(s,e=0){setEra(e);amT=0;gen(s);B=[];nid=1;own2=false;stock={};for(const g in GN)stock[g]=0;stock.scanduri=50;stock.peste=15;money=DFM[dif];rotK=0;mode_={};obj=0;PK=[0,0,0];POP=[0,0,0];sup={};won=false;flow=0;PL=[];UN=[];planD=true;planM=false;view=0;gt=0;movers=[];add('port',...ports[1]);for(let q=1;q<5;q++)occ[ix(ports[1][0]+1,ports[1][1]-q)]=-1;capV=60;relink();terrain();dirty=true;C.x=C1[0];C.z=ports[1][1]-3;C.d=30;C.a=0}
 function buyIsl(){if(!era||own2||!have(ISL))return;pay(ISL);own2=true;add('port',...ports[2],{r:0});for(let q=1;q<4;q++)occ[ix(ports[2][0]+1,ports[2][1]-q)]=-1;relink();$('hop').hidden=false;S.quest();toast('Insula de Est e a ta! Marfa trece cu vaporul între insule.');goIsl(2)}
-const dump=()=>({v:3,era,dif,name:cname,pop:Math.round(POP[0]+POP[1]+POP[2]),seed,own2,stock,money,mode_,obj,PK,won,gt,road:[...occ.keys()].filter(i=>occ[i]==-1),b:B.map(b=>[b.t,b.x,b.z,b.r,b.l,Math.round(b.p*10)/10,b.off?1:0,b.fx||0])});
+const dump=()=>({v:4,pl:PL.map(p=>[p.t,p.x,p.z,p.k||0]),era,dif,name:cname,pop:Math.round(POP[0]+POP[1]+POP[2]),seed,own2,stock,money,mode_,obj,PK,won,gt,road:[...occ.keys()].filter(i=>occ[i]==-1),b:B.map(b=>[b.t,b.x,b.z,b.r,b.l,Math.round(b.p*10)/10,b.off?1:0,b.fx||0])});
 function store(){if(!playing||headless||slot<0)return;SAV[slot]=JSON.parse(JSON.stringify(dump()));try{localStorage.setItem(KEYS[slot],JSON.stringify(SAV[slot]));localStorage.setItem('insula-loc',slot)}catch(e){}}
-function load(o){dif=[0,1,2].includes(o.dif)?o.dif:1;cname=String(o.name||'Orașul meu').slice(0,20);fresh(o.seed,o.era??1);for(const [x,z] of[ports[1]])for(const [a,c] of tiles('port',x,z))occ[ix(a,c)]=0;occ.forEach((v,i)=>{if(v==-1)occ[i]=0});B=[];own2=o.own2;Object.assign(stock,o.stock);money=o.money;mode_=o.mode_||{};obj=o.obj;PK=o.PK;won=o.won;gt=o.gt||0;for(const i of o.road){occ[i]=-1;tree[i]=0}for(const [t,x,z,r,l,p,f,q] of o.b)if(BD[t])add(t,x,z,{r,l,p,off:!!f,fx:q||0,born:9});relink();$('hop').hidden=!own2}
+function load(o){dif=[0,1,2].includes(o.dif)?o.dif:1;cname=String(o.name||'Orașul meu').slice(0,20);fresh(o.seed,o.era??1);for(const [x,z] of[ports[1]])for(const [a,c] of tiles('port',x,z))occ[ix(a,c)]=0;occ.forEach((v,i)=>{if(v==-1)occ[i]=0});B=[];own2=o.own2;Object.assign(stock,o.stock);money=o.money;mode_=o.mode_||{};obj=o.obj;PK=o.PK;won=o.won;gt=o.gt||0;for(const i of o.road){occ[i]=-1;tree[i]=0}for(const [t,x,z,r,l,p,f,q] of o.b)if(BD[t])add(t,x,z,{r,l,p,off:!!f,fx:q||0,born:9});relink();PL=(o.pl||[]).filter(p=>BD[p[0]]).map(([t,x,z,k])=>({t,x,z,k}));planD=true;$('hop').hidden=!own2}
 const SAV=KEYS.map(k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}});
 addEventListener('pagehide',store);document.addEventListener('visibilitychange',()=>{if(document.hidden)store()});
 
 /* ---------- Interfața ---------- */
 let toT=0;function toast(t){if(headless)return;$('toast').textContent=t;$('toast').style.opacity=1;toT=3}
-const cost=c=>`<span class="cost">${Object.entries(c).map(([k,v])=>`<span class="${(k=='bani'?money:stock[k])>=v?'':'no'}">${ic(k)}${v}</span>`).join('')||'gratis'}</span>`;
-let tab=null,ls='';
-function close(){tab=null;tool=null;rotK=0;$('act').hidden=true;sel=null;gOn=false;$('list').hidden=$('info').hidden=$('x').hidden=true;ls='';for(const b of $('tabs').children)b.classList.remove('on')}
-$('x').onclick=close;
-$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t,same=tab==t;close();if(same)return;tab=t;b.classList.add('on');if(t=='road'){tool='road';0}else if(t=='del'){tool='del';0}else if(t=='home')pick('casa');ui(true)};
-function pick(t){if(!unl(t)){const u=BD[t].un;toast(`Se deblochează la ${u[1]} ${TN[u[0]][0].toLowerCase()}`);return}tool=t;gOn=false;ghost.geometry=GG[gk(t=='casa'?'casa0':t)];ls='';ui(true);const p=ray(SW/2,($('top').offsetHeight+SH-$('bot').offsetHeight)/2+20);if(p)setG(p.x,p.z);ui(true)}
 const coarse=matchMedia('(pointer:coarse)').matches;
-$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k=='_up'){let n=0;for(const h of B.filter(h=>h.t=='casa'&&canUp(h)))if(have(UPC[h.l])&&upgrade(h))n++;toast(n?`Ai avansat ${n} case`:'Nu ai destule resurse');ui(true);return}pick(b.dataset.k)};
+const GI={build:'M14 4l6 6-3 3-6-6zM11 9L3 17l4 4 8-8M9 3l5 1',road:'M7 21L10 3M17 21L14 3M12 4v3M12 10v4M12 17v4',tools:'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M10 14v6',stat:'M4 20V11M10 20V4M16 20v-7M21 20H3',port:'M3 15h18l-3 6H6zM12 15V3l6 8h-6M12 5l-5 7h5',copy:'M8 8h12v12H8zM16 8V4H4v12h4',move:'M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3',up:'M12 20V5M5 12l7-7 7 7',del:'M5 7h14M9 7V4h6v3M7 7l1 14h8l1-14M10 11v6M14 11v6',plan:'M4 4h16v16H4zM4 10h16M10 10v10',undo:'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',sat:'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18M8 14q4 4 8 0M9 9v1M15 9v1',eff:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3',warn:'M12 3l10 18H2zM12 10v5M12 17v2',off:'M8 5v14M16 5v14',onn:'M7 4l12 8-12 8z',eye:'M2 12q10-13 20 0-10 13-20 0M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',house:'M3 12l9-8 9 8M6 10v10h12V10',coin:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v10M9 10h5M10 14h5'};
+const gi=k=>`<svg class="g" viewBox="0 0 24 24" aria-hidden="true"><path d="${GI[k]}"/></svg>`;
+const low=t=>t.toLowerCase(),nr=v=>Math.floor(v).toLocaleString('ro-RO'),dz=v=>v.toFixed(1).replace('.',',');
+const cost=c=>`<span class="cost">${Object.entries(c).map(([k,v])=>`<span class="${(k=='bani'?money:stock[k])>=v?'':'no'}">${ic(k)}${v}</span>`).join('')||'gratis'}</span>`;
+let tab=null,ls='',cat='t0',planM=false,mv=null,view=0,PL=[],planD=true,UN=[];
+$('tabs').innerHTML=[['build','Construiește'],['road','Drum'],['tools','Unelte'],['stat','Orașul'],['port','Marfă']].map(([k,n])=>`<button data-t="${k}" class="${k=='build'?'main':''}">${gi(k)}${n}</button>`).join('');
+function close(){tab=null;tool=null;rotK=0;mv=null;sel=null;gOn=false;ls='';for(const k of['pan','act','cats','list','info','x'])$(k).hidden=true;for(const b of $('tabs').children)b.classList.remove('on')}
+$('x').onclick=()=>{close();ui(true)};
+function openT(t){close();tab=t;for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.t==t);if(t=='road')tool='road';ui(true)}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t,same=tab==t;if(same){close();ui(true)}else openT(t)};
+function pick(t,r=0){if(!inEra(t))return;if(!unl(t)){const u=BD[t].un;toast(`Se deblochează la ${u[1]} ${low(TN[u[0]][0])}`);return}const m=mv,ct=CATS().find(c=>c[2].some(q=>q.b.includes(t)));if(tab!='build'){close();mv=m;tab='build';$('tabs').firstChild.classList.add('on')}if(ct)cat=ct[0];tool=t;rotK=r;gOn=false;ghost.geometry=GG[gk(t=='casa'?'casa0':t)];ls='';ui(true);const p=ray(SW/2,($('top').offsetHeight+SH-$('bot').offsetHeight)/2+30);if(p)setG(p.x,p.z);ui(true)}
+function setG(x,z){const s=sz(tool);gx=Math.round(x-s/2);gz=Math.round(z-s/2);gOn=true}
+// catalogul: lanțuri de producție grupate după cine are nevoie de ele
+const prodOf=g=>Object.keys(BD).find(k=>BD[k].o==g&&inEra(k)),MATS=['scanduri','caramizi','marmura','otel'];
+function chain(g,o=[]){const p=prodOf(g);if(!p)return o;for(const i in BD[p].i||{})if(!MATS.includes(i))chain(i,o);if(!o.includes(p))o.push(p);return o}
+function CATS(){const L=[['mat','Materiale',MATS.filter(g=>prodOf(g)).map(g=>({n:GN[g][0],g,b:chain(g)}))]];for(let i=0;i<=1+era;i++){const q=[];if(!i)q.push({n:'Locuințe',b:['casa']});for(const g in ND[i])if(!i||!ND[i-1][g])q.push({n:GN[g][0],g,b:chain(g)});const s=SV[i].filter(s=>!i||!SV[i-1].includes(s));if(s.length)q.push({n:'Servicii',b:s});L.push(['t'+i,TN[i][0],q.filter(c=>c.b.length)])}L.push(['mon','Mari',[{n:'Depozite',b:['depozit']},{n:'Monument',b:[era?'turn':'amfi']}]]);return L}
+function bal(){const a={},u={};let tax=0,upk=0;for(const b of B){const d=BD[b.t];if(b.t=='casa'){const q=b.p/TN[b.l][2];tax+=(b.l+1)*1.5*q;for(const g in ND[b.l]){u[g]=(u[g]||0)+ND[b.l][g][0]*q;tax+=ND[b.l][g][1]*(sup[b.l+g]||0)*q}}else{upk+=(b.off?.3:1)*d.up*(d.up>0?DFU[dif]:1);if(d.r){const v=d.r*(b.ef||0);a[d.o]=(a[d.o]||0)+v;for(const g in d.i||{})u[g]=(u[g]||0)+v*d.i[g]}}}return{a,u,tax,upk,d:g=>(a[g]||0)-(u[g]||0)}}
+const sgn=v=>`<small class="${v<-.05?'n':'y'}">${v<-.05?'−':'+'}${dz(Math.abs(v))}/min</small>`;
+$('cats').onclick=e=>{const b=e.target.closest('button');if(b){cat=b.dataset.cat;tool=null;gOn=false;ls='';$('list').scrollLeft=0;ui(true)}};
+$('list').onclick=e=>{const b=e.target.closest('button');if(b){mv=null;pick(b.dataset.k)}};
 const upN=()=>B.reduce((a,b)=>a+(b.t=='casa'&&canUp(b)?1:0),0);
-$('ao').onclick=()=>{if(!BD[tool]||!gOn)return;if(build(tool,gx,gz)){const s=sz(tool);if(['turn','amfi'].includes(tool))close();else if(!can(tool,gx+s,gz))gx+=s;else if(!can(tool,gx-s,gz))gx-=s;else gOn=false}ui(true)};
-$('ac').onclick=()=>{close();ui(true)};$('ro').onclick=()=>{rotK=(rotK+1)%4};
+function upAll(){let n=0;for(const h of B.filter(h=>h.t=='casa'&&canUp(h))){if(!have(UPC[h.l]))break;if(upgrade(h))n++}toast(n?`Ai avansat ${n} ${n==1?'casă':'case'}`:'Nu ai destule resurse')}
+// planuri: clădiri așezate acum, ridicate singure când ajung resursele
+const inPl=(x,z)=>PL.find(p=>x>=p.x&&x<p.x+sz(p.t)&&z>=p.z&&z<p.z+sz(p.t));
+function freeOcc(b,v=0){for(const [a,c] of tiles(b.t,b.x,b.z))occ[ix(a,c)]=v}
+function whyNot(){const t=tool;let e;if(mv){freeOcc(mv);e=can(t,gx,gz)||(money>=20?'':'Mutarea costă 20 de bani');freeOcc(mv,mv.id);return e}e=can(t,gx,gz);if(e)return e;if(planM)return tiles(t,gx,gz).some(([a,c])=>inPl(a,c))?'Aici e deja un plan':'';return have(BD[t].c)?'':'Nu ai destule resurse. Poți pune un plan.'}
+function doPlace(){const e=whyNot();if(e){toast(e);S.no();return null}if(mv){const b=mv;freeOcc(b);b.x=gx;b.z=gz;freeOcc(b,b.id);for(const [a,c] of tiles(b.t,gx,gz))tree[ix(a,c)]=0;money-=20;b.fx=0;b.born=0;relink();if(st.ar)autoRoad(b);face(b);if(rotK&&!BD[b.t].sea){b.r=(b.r+rotK)%4;b.fx=1}b.sv={};S.build();dirty=true;close();sel=b;return b}
+ if(planM){PL.push({t:tool,x:gx,z:gz,k:rotK});planD=true;S.build();return PL}const b=build(tool,gx,gz);if(b){UN.push(b);if(UN.length>20)UN.shift()}return b}
+function plansTick(){for(let i=0;i<PL.length;i++){const p=PL[i];if(can(p.t,p.x,p.z)||!inEra(p.t)){PL.splice(i--,1);planD=true;continue}if(!unl(p.t)||!have(BD[p.t].c))continue;const k=rotK;rotK=p.k||0;const b=build(p.t,p.x,p.z);rotK=k;if(b){PL.splice(i,1);planD=true;break}}}
+function undo(){let b;while((b=UN.pop())&&!B.includes(b));if(!b){toast('Nu mai e nimic de anulat');return}freeOcc(b);B.splice(B.indexOf(b),1);for(const k in BD[b.t].c)if(k=='bani')money+=BD[b.t].c[k];else stock[k]=Math.min(capV,stock[k]+BD[b.t].c[k]);relink();S.del();toast(`Ai anulat: ${low(BD[b.t].n)}. Primești tot costul înapoi.`)}
+$('ao').onclick=()=>{if(!BD[tool]||!gOn)return;const m=mv;if(doPlace()&&!m){const s=sz(tool);if(['turn','amfi'].includes(tool))close();else if(!can(tool,gx+s,gz)&&!inPl(gx+s,gz))gx+=s;else if(!can(tool,gx-s,gz)&&!inPl(gx-s,gz))gx-=s;else gOn=false}ui(true)};
+$('ac').onclick=()=>{if(tab=='build'&&!mv){tool=null;gOn=false;ls='';ui(true)}else{close();ui(true)}};$('ro').onclick=()=>{rotK=(rotK+1)%4};$('pl').onclick=()=>{planM=!planM;ui(true)};
 // imagini mici randate din modelele 3D
 const TH={},thQ=[];let thS;function thumb(k){const g=gk(k=='casa'?'casa0':k);if(TH[g])return`<img alt="" src="${TH[g]}">`;if(!thQ.includes(g))thQ.push(g);return'<span class="ph"></span>'}
 function thStep(){const g=thQ.shift();if(!g||TH[g])return;if(!thS){const sc=new T3.Scene();sc.environment=scene.environment;sc.add(new T3.HemisphereLight(0xe6f0fa,0x8a7f66,1.6));const l=new T3.DirectionalLight(0xfff0d8,3.2);l.position.set(-2,4,3);sc.add(l);thS={sc,c:new T3.OrthographicCamera(-1,1,1,-1,.1,60),t:new T3.WebGLRenderTarget(256,168,{samples:4}),b:new Uint8Array(256*168*4),cv:document.createElement('canvas')};thS.cv.width=256;thS.cv.height=168}
  const {sc,c,t,b,cv}=thS,m=new T3.Mesh(GG[g],mat),n=U.night.value;GG[g].computeBoundingBox();const bb=GG[g].boundingBox,h=bb.max.y,w=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z),q=Math.max(w*.66,(h*.82+w*.42)*.76);c.left=-q;c.right=q;c.top=q*.656;c.bottom=-q*.656;c.position.set(12,12+h*.42,18);c.lookAt(0,h*.42,0);c.updateProjectionMatrix();sc.add(m);U.night.value=0;const sh=ren.shadowMap.autoUpdate;ren.shadowMap.autoUpdate=false;ren.setRenderTarget(t);ren.setClearColor(0,0);ren.clear();ren.render(sc,c);ren.readRenderTargetPixels(t,0,0,256,168,b);ren.setRenderTarget(null);ren.shadowMap.autoUpdate=sh;U.night.value=n;sc.remove(m);
  const x=cv.getContext('2d'),im=x.createImageData(256,168);for(let y=0;y<168;y++)for(let i=0;i<256;i++){const a=((167-y)*256+i)*4,o=(y*256+i)*4,al=b[a+3]/255||1;for(let k=0;k<3;k++)im.data[o+k]=255*Math.pow(clamp(b[a+k]/255/al,0,1),1/2.1);im.data[o+3]=b[a+3]}x.putImageData(im,0,0);TH[g]=cv.toDataURL();ls='';ui(true)}
 function setG(x,z){const s=sz(tool);gx=Math.round(x-s/2);gz=Math.round(z-s/2);gOn=true}
-function actBar(){const b=tool&&BD[tool];$('act').hidden=!tool;if(!tool)return;$('ao').hidden=$('ro').hidden=!b;$('ro').hidden=!b||!!BD[tool].sea;const e=b?gOn?can(tool,gx,gz)||(have(BD[tool].c)?'':'Nu ai destule resurse'):'Apasă pe hartă ca să alegi locul':'';$('ao').disabled=!!e;$('ah').textContent=tool=='road'?'Trage cu degetul ca să faci drum, 3 bani bucata. Cu două degete muți harta.':tool=='del'?'Apasă pe ce vrei să demolezi. Primești jumătate din cost.':e||BD[tool].n+': loc bun'}
+
+const TT={road:['Drum','Trage cu un deget. Fiecare bucată costă 3 bani. Cu două degete muți harta.'],del:['Șterge','Apasă pe ce vrei să demolezi. Primești jumătate din cost.'],copy:['Copiază','Apasă pe o clădire și mai pui una la fel.'],move:['Mută','Apasă pe clădirea pe care vrei să o muți. Costă 20 de bani.'],up:['Avansează','Apasă pe casele cu săgeată verde.']};
+function actBar(){$('act').hidden=!tool;if(!tool)return;const d=BD[tool];$('ao').hidden=!d;$('ro').hidden=!d||!!d.sea;$('pl').hidden=!d||!!mv;$('pl').classList.toggle('on',planM);$('pl').setAttribute('aria-pressed',planM);let h;if(d){const e=gOn?whyNot():'Apasă pe hartă ca să alegi locul';$('ao').disabled=!!e;$('ao').textContent=mv?'Mută aici':planM?'Pune plan':'Construiește';h=`<b>${d.n}</b>${e?`<span class="n">${e}</span>`:[d.w&&`${d.w[0]} ${low(TN[d.w[1]][0])}`,d.up>0&&`${d.up} bani/min`,'loc bun'].filter(Boolean).join(', ')}`}else h=`<b>${TT[tool][0]}</b>${TT[tool][1]}`;if($('ah').innerHTML!=h)$('ah').innerHTML=h}
+// consilierul: caută cauza, nu doar lipsa
 const PRB=()=>B.filter(b=>!b.off&&(!b.ok||BD[b.t].r&&b.why&&b.why!='Depozitul e plin'&&b.ef<.75));let pbI=0;
-function stat(){const pr_={},us={};let tax=0,upk=0;for(const b of B){const d=BD[b.t];if(b.t=='casa'){const q=b.p/TN[b.l][2];tax+=(b.l+1)*1.5*q;for(const g in ND[b.l]){us[g]=(us[g]||0)+ND[b.l][g][0]*q;tax+=ND[b.l][g][1]*(sup[b.l+g]||0)*q}}else{upk+=(b.off?.3:1)*d.up*(d.up>0?DFU[dif]:1);if(d.r){const v=d.r*(b.ef||0);pr_[d.o]=(pr_[d.o]||0)+v;for(const g in d.i||{})us[g]=(us[g]||0)+v*d.i[g]}}}
- const tr=trading?flow-(tax-upk):0,f=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1).replace('.',','),n=v=>Math.round(v).toLocaleString('ro-RO');
- return`<h3>Situația orașului</h3><p>Pe minut: taxe <b class="y">+${n(tax)}</b>, întreținere <b class="n">${upk>0?'−':'+'}${n(Math.abs(upk))}</b>, comerț <b>${Math.abs(tr)<1?0:n(tr)}</b></p><p>${TN.map((t,i)=>i>era+0&&!PK[i]||i==2&&!era?'':`${t[0]}: ${Math.round(POP[i])}, din care lucrează ${Math.min(WK[i],Math.round(POP[i]))}${WK[i]>POP[i]+1?` <b class="n">(mai trebuie ${Math.ceil(WK[i]-POP[i])})</b>`:''}`).filter(Boolean).join('<br>')}</p><div class="st"><b>Marfă, pe minut</b><b>Produci</b><b>Consumi</b><b>Diferență</b>${Object.keys(GN).filter(g=>pr_[g]||us[g]).map(g=>{const a=pr_[g]||0,b=us[g]||0;return`<span>${ic(g)} ${GN[g][0]}</span><span>${a.toFixed(1).replace('.',',')}</span><span>${b.toFixed(1).replace('.',',')}</span><span class="${a-b<-.05?'n':'y'}">${f(a-b)}</span>`}).join('')}</div>`}
-function ui(force){const pb=PRB().length;$('wrn').hidden=!pb;$('wrn').lastChild.textContent=pb;$('pz').innerHTML=speed?'<svg width="22" height="22" fill="currentColor"><path d="M4 3h5v16H4zM13 3h5v16h-5z"/></svg>':'<svg width="22" height="22" fill="currentColor"><path d="M5 3l14 8-14 8z"/></svg>';
- document.documentElement.style.setProperty('--th',$('top').offsetHeight+'px');document.documentElement.style.setProperty('--bh',$('bot').offsetHeight+'px');const n=v=>Math.floor(v).toLocaleString('ro-RO');
- $('r1').innerHTML=`<span>${ic('bani')}<b>${n(money)}</b><small class="${flow<0?'neg':''}">${flow<0?'':'+'}${Math.round(flow)}/min</small></span>`+TN.map((t,i)=>i&&!PK[i]&&(!era||obj<8)?'':`<span title="${t[0]}"><i style="background:${t[1]}"></i>${Math.round(POP[i])} <small class="${WK[i]>POP[i]+1?'neg':''}">${SW<600?['țăr.','meșt.','ing.'][i]:t[0].toLowerCase()}${WK[i]>POP[i]+1?(SW<600?' −':', lipsesc ')+Math.ceil(WK[i]-POP[i]):''}</small></span>`).join('');
- const sl=$('goods').scrollLeft;$('goods').innerHTML=Object.keys(GN).filter(g=>stock[g]>0||['lemn','scanduri','peste'].includes(g)||B.some(b=>BD[b.t].o==g)).map(g=>`<span class="${stock[g]>=capV-.5?'full':stock[g]<1?'zero':''}" title="${GN[g][0]}">${ic(g)}${Math.floor(stock[g])}</span>`).join('');$('goods').scrollLeft=sl;
- const o=(era?OB:OBR)[obj];$('obj').innerHTML=o?`<b>${o[0]} (${Math.min(o[3],Math.floor(o[2]()))}/${o[3]})</b><i><u style="width:${Math.min(100,o[2]()/o[3]*100)}%"></u></i>${objO?`<span>${o[1]}</span><em>${ic('bani')} ${o[4]} când termini</em>`:''}`:'<b>Insula e a ta. Construiește liber!</b>';
- $('x').hidden=!(tab=='port'||tab=='stat'||sel);actBar();
- if(tab=='home'||tab=='prod'||tab=='serv'){const ks=Object.keys(BD).filter(k=>BD[k].g==tab&&inEra(k));const h=ks.map(k=>{const d=BD[k],u=unl(k);return`<button data-k="${k}" class="${tool==k?'on':''} ${u?'':'lock'}">${thumb(k)}<b>${d.n}</b>${u?cost(d.c)+`<em>${d.w?`${d.w[0]} ${TN[d.w[1]][0].toLowerCase()}, `:''}${d.up>0?d.up+' bani/min. ':''}${d.i?Object.keys(d.i).map(g=>GN[g][0]).join(' + ')+' → '+GN[d.o][0]:d.d}</em>`:`<em>Se deblochează la ${d.un[1]} ${TN[d.un[0]][0].toLowerCase()}</em>`}</button>`}).join('')+(tab=='home'&&upN()?`<button data-k="_up" class="go"><b>Avansează toate (${upN()})</b><em>Toate casele pline și mulțumite, cât ajung resursele. Ai grijă să rămână oameni la muncă.</em></button>`:'');if(h!=ls){const s=$('list').scrollLeft;$('list').innerHTML=h;$('list').scrollLeft=s;ls=h}$('list').hidden=false}
- else if(tab=='port'){const h=`<h3>Comerț</h3><p>Vapoarele vând ce trece de 20 de bucăți sau îți cumpără până la 20.</p>`+(!era?'<p>Insula de Est se deschide după Pax Romana.</p>':own2?'':`<div class="row"><button class="go" data-a="isl" ${have(ISL)&&PK[1]>=100?'':'disabled'}>Cumpără Insula de Est ${cost(ISL)}</button></div><p>${PK[1]>=100?'Acolo găsești cărbune și cafea.':'Se deblochează la 100 de meșteri. Acolo găsești cărbune și cafea.'}</p>`)+Object.keys(GN).filter(g=>era||!E1G.includes(g)).map(g=>`<div class="tr"><span>${ic(g)} ${GN[g][0]} ${Math.floor(stock[g])}</span><div><button data-g="${g}" data-m="0" class="${!mode_[g]?'on':''}">Nimic</button><button data-g="${g}" data-m="1" class="${mode_[g]==1?'on':''}">Vinde ${GN[g][1]}</button><button data-g="${g}" data-m="2" class="${mode_[g]==2?'on':''}">Ia ${Math.round(GN[g][1]*2.2)}</button></div></div>`).join('');show(h)}
- else if(tab=='stat')show(stat());
- else if(sel){const b=sel,d=BD[b.t];let h;if(b.t=='casa'){const t=TN[b.l];h=`<h3>Casă de ${t[0].toLowerCase()}</h3><p>${Math.round(b.p)} din ${t[2]} locuitori${b.ok?'':'. <b class="n">Nu are drum!</b>'}</p><p class="need">${needs(b).map(q=>`<span class="${q[1]>.9?'y':'n'}">${GN[q[0]]?ic(q[0]):''} ${q[2]} ${q[1]>.9?'✓':'✗'}</span>`).join('')}</p><div class="row">${b.l<1+era?`<button class="go" data-a="up" ${canUp(b)&&have(UPC[b.l])?'':'disabled'}>Fă-i ${TN[b.l+1][0].toLowerCase()} ${cost(UPC[b.l])}</button>`:''}<button data-a="del">Demolează</button></div>${b.l<1+era&&!canUp(b)?'<p>Ca să o avansezi, casa trebuie să fie plină și să aibă tot ce îi trebuie.</p>':b.l<1+era?`<p>Atenție: pierzi ${t[2]} ${t[0].toLowerCase()} care lucrează.</p>`:''}`}
-  else h=`<h3>${d.n}</h3><p>${d.d}</p>`+(d.r?`<p><b class="${b.ef>.75?'y':'n'}">Merge la ${Math.round(b.ef*100)}%</b>${b.why?'. '+b.why:''}${b.t=='forestier'&&b.k<.9?'. Prea puțini copaci în jur':''}</p><p>${d.i?Object.keys(d.i).map(g=>ic(g)+GN[g][0]).join(' + ')+' → ':''}${ic(d.o)}${GN[d.o][0]}, până la ${d.r}/min</p>`:'')+(d.up>0?`<p>Întreținere ${d.up} bani/min</p>`:'')+`<div class="row">${d.r?`<button data-a="off">${b.off?'Pornește':'Oprește'}</button>`:''}${b.t=='port'?'<button class="go" data-a="port">Deschide comerțul</button>':'<button data-a="del">Demolează</button>'}</div>`;show(h)}
- else $('info').hidden=true}
+function fixFor(g,n=0){const p=prodOf(g);if(!p||n>5)return null;const L=B.filter(b=>b.t==p&&b.ok&&!b.off);if(!L.length)return p;for(const i in BD[p].i||{})if(stock[i]<1&&L.some(b=>b.why.startsWith('Lipsește')))return fixFor(i,n+1);if(L.some(b=>b.why.startsWith('Prea puțini')||b.why.startsWith('Nu are lucr')))return BD[p].w[1]?null:'casa';return p}
+function advice(){const o=[],seen={},A=(k,i,t,s,c='')=>{if(!seen[s+t]){seen[s+t]=1;o.push({k,i,t,s,c})}};const nr_=B.filter(b=>!b.ok);if(nr_.length)A('go:'+nr_[0].id,'road',nr_.length==1?`${BD[nr_[0].t].n}: nu are drum`:`${nr_.length} clădiri nu au drum`,'Arată-mi');
+ for(let l=0;l<3;l++){if(WK[l]>POP[l]+4&&POP[l]>0){if(!l)A('b:casa','house',`Lipsesc ${Math.ceil(WK[l]-POP[l])} ${low(TN[l][0])} la muncă`,'Fă case');else A('u:up','up',`Lipsesc ${Math.ceil(WK[l]-POP[l])} ${low(TN[l][0])} la muncă`,'Avansează case')}if(POP[l]<5)continue;for(const g in ND[l])if((sup[l+g]??1)<.8&&!planned(g)){const f=fixFor(g);if(f&&unl(f))A('b:'+f,'warn',`Lipsește: ${low(GN[g][0])}`,`Fă ${low(BD[f].n)}`)}for(const s of SV[l]){const h=B.filter(b=>b.t=='casa'&&b.l==l&&b.p>5&&b.sv&&!b.sv[s]);if(h.length&&unl(s))A('b:'+s,'warn',`${h.length} ${h.length==1?'casă':'case'} fără ${low(BD[s].n)}`,`Fă ${low(BD[s].n)}`)}}
+ if(flow<-3)A('t:stat','coin',money<300?'Rămâi fără bani':'Cheltuiești mai mult decât câștigi','Vezi de ce');const u=upN();if(u&&(era||obj>=7)&&have(UPC[era&&!B.some(b=>b.t=='casa'&&!b.l&&canUp(b))?1:0]))A('u:up','up',`${u} ${u==1?'casă poate':'case pot'} fi avansate`,'Alege-le','up');const fl=Object.keys(GN).filter(g=>stock[g]>=capV-.5);if(fl.length>3&&!cnt('depozit'))A('b:depozit','warn','Depozitul e plin','Fă un depozit');return o}
+const planned=g=>PL.some(p=>BD[p.t].o==g);
+$('adv').onclick=e=>{const b=e.target.closest('button');if(!b)return;const [k,v]=b.dataset.k.split(':');if(k=='b')pick(v);else if(k=='t')openT(v);else if(k=='u')useTool(v);else{const q=B.find(b=>b.id==v);if(q)goB(q)}};
+function goB(b){close();sel=b;C.x=b.x+1;C.z=b.z+2.5;C.d=Math.min(C.d,20);ui(true)}
+function useTool(u){close();tab='tools';$('tabs').children[2].classList.add('on');tool=u;ui(true)}
+const say=(d)=>`${d.i?Object.keys(d.i).map(g=>ic(g)+' '+GN[g][0]).join(' + ')+' → ':''}${ic(d.o)} ${GN[d.o][0]}`;
+const bt=(a,i,t,c='',x='')=>`<button data-a="${a}" class="${c}" ${x}>${gi(i)}${t}</button>`;
+function panel(){if(tab=='build'){const CT=CATS();if(!CT.some(c=>c[0]==cat))cat='t0';const ch=CT.map(c=>`<button data-cat="${c[0]}" class="${c[0]==cat?'on':''}">${c[1]}</button>`).join('');if($('cats').innerHTML!=ch)$('cats').innerHTML=ch;const q=bal(),h=CT.find(c=>c[0]==cat)[2].map(c=>`<div class="ch"><h4>${c.g?ic(c.g):''}${c.n}${c.g&&(q.a[c.g]||q.u[c.g])?sgn(q.d(c.g)):''}</h4><div>${c.b.map(k=>{const d=BD[k],u=unl(k),n=cnt(k);return`<button data-k="${k}" class="cd ${tool==k&&!mv?'on':''} ${u?'':'lock'}">${thumb(k)}<b>${d.n}${n&&k!='casa'?` (${n})`:''}</b>${u?cost(d.c):`<span>La ${d.un[1]} ${low(TN[d.un[0]][0])}</span>`}</button>`}).join(c.g?'<svg viewBox="0 0 14 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 5l8 7-8 7"/></svg>':'')}</div></div>`).join('');if(h!=ls){const s=$('list').scrollLeft;$('list').innerHTML=h;$('list').scrollLeft=s;ls=h}$('cats').hidden=$('list').hidden=!!mv||coarse&&!!tool&&SH<500;return}
+ if(tab=='tools'&&!tool){const u=upN();show(`<h3>Unelte</h3><div class="ac">${bt('T:copy','copy','Copiază')}${bt('T:move','move','Mută')}${bt('T:up','up','Avansează')}${bt('T:del','del','Șterge')}${bt('undo','undo','Anulează ultima')}</div><div class="ac">${bt('plan','plan',`Planuri: ${planM?'da':'nu'}`,planM?'on':'')}${bt('v1','sat','Vezi mulțumirea',view==1?'on':'')}${bt('v2','eff','Vezi atelierele',view==2?'on':'')}</div>${u?`<div class="row"><button class="go" data-a="upall">Avansează toate casele gata (${u})</button></div>`:''}<p>${PL.length?`Ai ${PL.length} ${PL.length==1?'plan':'planuri'} în așteptare. Se ridică singure când ajung resursele.`:'Cu planuri așezi clădiri fără să plătești acum. Se ridică singure când ajung resursele.'}</p>${PL.length?`<div class="row"><button data-a="plno">Șterge planurile</button></div>`:''}`);return}
+ if(tab=='port'){const q=bal();show(`<h3>Marfă și comerț</h3><p>Loc pentru ${capV} din fiecare. Vapoarele vând ce trece de 20 sau îți aduc până la 20.</p>`+(!era?'<p>Insula de Est se deschide după Pax Romana.</p>':own2?'':`<div class="row"><button class="go" data-a="isl" ${have(ISL)&&PK[1]>=100?'':'disabled'}>Cumpără Insula de Est ${cost(ISL)}</button></div><p>${PK[1]>=100?'Acolo găsești cărbune și cafea.':'Se deblochează la 100 de meșteri. Acolo găsești cărbune și cafea.'}</p>`)+Object.keys(GN).filter(g=>era||!E1G.includes(g)).map(g=>`<div class="tr"><span>${ic(g)} ${GN[g][0]}<small>${Math.floor(stock[g])} buc. ${q.a[g]||q.u[g]?`<span class="${q.d(g)<-.05?'n':'y'}">${q.d(g)<-.05?'−':'+'}${dz(Math.abs(q.d(g)))}/min</span>`:''}</small></span><div><button data-g="${g}" data-m="0" class="${!mode_[g]?'on':''}">Păstrez</button><button data-g="${g}" data-m="1" class="${mode_[g]==1?'on':''}">Vând cu ${GN[g][1]}</button><button data-g="${g}" data-m="2" class="${mode_[g]==2?'on':''}">Cumpăr cu ${Math.round(GN[g][1]*2.2)}</button></div></div>`).join(''));return}
+ if(tab=='stat'){const q=bal(),tr=trading?flow-(q.tax-q.upk):0,n=v=>Math.round(v).toLocaleString('ro-RO');show(`<h3>${esc(cname||'Orașul')}</h3><p>Pe minut: taxe <b class="y">+${n(q.tax)}</b>, întreținere <b class="${q.upk>0?'n':'y'}">${q.upk>0?'−':'+'}${n(Math.abs(q.upk))}</b>${tr?`, comerț <b>${n(tr)}</b>`:''}</p>${TN.map((t,i)=>i>1+era||i&&!PK[i]?'':`<p><b>${t[0]}: ${Math.round(POP[i])}</b>. Locuri de muncă: ${WK[i]}${WK[i]>POP[i]+1?`, <b class="n">lipsesc ${Math.ceil(WK[i]-POP[i])}</b>`:''}</p><p class="need">${[...Object.keys(ND[i]).map(g=>[ic(g),GN[g][0],POP[i]?sup[i+g]??0:0]),...SV[i].map(s=>{const h=B.filter(b=>b.t=='casa'&&b.l==i);return['',BD[s].n,h.length?h.filter(b=>b.sv?.[s]).length/h.length:0]})].map(([a,b,c])=>`<span class="${c>.9?'y':'n'}">${a}${b}<i><u style="width:${Math.round(c*100)}%"></u></i></span>`).join('')}</p>`).join('')}<div class="st"><b>Pe minut</b><b>Produci</b><b>Consumi</b><b>Diferență</b>${Object.keys(GN).filter(g=>q.a[g]||q.u[g]).map(g=>`<span>${ic(g)} ${GN[g][0]}</span><span>${dz(q.a[g]||0)}</span><span>${dz(q.u[g]||0)}</span><span class="${q.d(g)<-.05?'n':'y'}">${q.d(g)<-.05?'−':'+'}${dz(Math.abs(q.d(g)))}</span>`).join('')}</div>`);return}
+ if(sel){const b=sel,d=BD[b.t],ct=b.t=='port'||b.t=='amfi'||b.t=='turn'?'':(inEra(b.t)?bt('cp','copy','Copiază'):'')+bt('mv','move','Mută');let h;
+  if(b.t=='casa'){const t=TN[b.l],mo=b.l<1+era,cu=canUp(b);h=`<h3>Casă de ${low(t[0])}</h3><p>${Math.round(b.p)} din ${t[2]} locuitori${b.ok?'':'. <b class="n">Nu are drum!</b>'}</p><p class="need">${needs(b).map(q=>`<span class="${q[1]>.9?'y':'n'}">${GN[q[0]]?ic(q[0]):''}${q[2]}<i><u style="width:${Math.round(q[1]*100)}%"></u></i></span>`).join('')}</p>${mo?`<div class="row"><button class="go" data-a="up" ${cu&&have(UPC[b.l])?'':'disabled'}>Avansează la ${low(TN[b.l+1][0])} ${cost(UPC[b.l])}</button></div><p>${cu?`Vei avea cu ${t[2]} mai puțini ${low(t[0])} la muncă.`:'Casa trebuie să fie plină și să aibă tot ce îi trebuie.'}</p>`:''}<div class="ac">${ct}${bt('del','del','Șterge')}</div>`}
+  else h=`<h3>${d.n}</h3><p>${d.d}</p>`+(d.r?`<p><b class="${b.ef>.75?'y':'n'}">Merge la ${Math.round(b.ef*100)}%</b>${b.why?'. '+b.why:''}${b.t=='forestier'&&b.k<.9?'. Prea puțini copaci în jur':''}</p><p>${say(d)}, până la ${dz(d.r)}/min</p>`:'')+(d.up>0?`<p>Întreținere ${d.up} bani/min</p>`:'')+`<div class="ac">${b.t=='port'?`<button class="go" data-a="port">${gi('port')}Marfă și comerț</button>`:(d.r?bt('off',b.off?'onn':'off',b.off?'Pornește':'Oprește'):'')+ct+bt('del','del','Șterge')}</div>`;show(h);return}
+ $('info').hidden=true}
+function ui(force){const T=$('top');document.documentElement.style.setProperty('--th',T.offsetHeight+'px');
+ $('pz').innerHTML=gi(speed?'off':'onn');
+ $('r1').innerHTML=`<span>${ic('bani')}<b>${nr(money)}</b><small class="${flow<0?'n':'y'}">${flow<0?'−':'+'}${Math.abs(Math.round(flow))}/min</small></span>`+TN.map((t,i)=>i&&!PK[i]?'':`<span><i style="background:${t[1]}"></i><b>${Math.round(POP[i])}</b><small class="${WK[i]>POP[i]+1?'n':''}">${WK[i]>POP[i]+1?'lipsesc '+Math.ceil(WK[i]-POP[i]):low(t[0])}</small></span>`).join('');
+ const q=bal(),sl=$('goods').scrollLeft;$('goods').innerHTML=Object.keys(GN).filter(g=>stock[g]>=1||['lemn','scanduri','peste'].includes(g)||q.a[g]||q.u[g]).map(g=>`<span class="${stock[g]>=capV-.5?'full':stock[g]<3&&q.u[g]?'lo':''}" title="${GN[g][0]}">${ic(g)}${Math.floor(stock[g])}<u style="width:${Math.min(100,stock[g]/capV*100)}%"></u></span>`).join('');$('goods').scrollLeft=sl;
+ const o=(era?OB:OBR)[obj];$('obj').innerHTML=o?`<b>${o[0]}<u>${Math.min(o[3],Math.floor(o[2]()))}/${o[3]}</u></b><i><u style="width:${Math.min(100,o[2]()/o[3]*100)}%"></u></i>${objO&&!tool?`<span>${o[1]}</span><em>Primești ${o[4]} de bani</em>`:''}`:'<b>Orașul e al tău. Construiește liber!</b>';
+ const av=tab||sel?'':advice().slice(0,SW<700?2:4).map(a=>`<button data-k="${a.k}" class="${a.c}">${gi(a.i)}<span><b>${a.t}</b><small>${a.s}</small></span></button>`).join('');if($('adv').innerHTML!=av)$('adv').innerHTML=av;
+ const op=!!(tab||sel);$('pan').hidden=!op;$('x').hidden=!op||!!tool||tab=='build';if(op){actBar();if(tab!='build')$('cats').hidden=$('list').hidden=true;else $('info').hidden=true;if(!(tool&&tab!='build'))panel();else $('info').hidden=true}document.documentElement.style.setProperty('--bh',$('bot').offsetHeight+'px')}
 function show(h){$('info').hidden=false;if(h!=ls){const s=$('info').scrollTop;$('info').innerHTML=h;$('info').scrollTop=s;ls=h}}
-$('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(b.dataset.g)mode_[b.dataset.g]=+b.dataset.m;if(a=='isl')buyIsl();if(a=='up'&&sel)upgrade(sel);if(a=='off')sel.off=!sel.off;if(a=='del'){wipe(sel.x,sel.z);close()}if(a=='port'){close();tab='port'}ui(true)};
+$('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a||'',s=sel;if(b.dataset.g)mode_[b.dataset.g]=+b.dataset.m;if(a.startsWith('T:')){useTool(a.slice(2));return}if(a=='undo')undo();if(a=='plan')planM=!planM;if(a=='plno'){PL=[];planD=true}if(a=='upall')upAll();if(a=='v1')view=view==1?0:1;if(a=='v2')view=view==2?0:2;if(a=='isl')buyIsl();if(a=='up'&&s)upgrade(s);if(a=='off')s.off=!s.off;if(a=='cp'){pick(s.t);return}if(a=='mv'){startMv(s);return}if(a=='del'){wipe(s.x,s.z);close()}if(a=='port'){openT('port');return}ui(true)};
+function startMv(b){if(['port','amfi','turn'].includes(b.t)||!inEra(b.t)){toast('Asta nu se poate muta');return}close();mv=b;pick(b.t);if(b.t=='casa')ghost.geometry=GG[gk('casa'+b.l)];gx=b.x;gz=b.z;gOn=true;ui(true)}
 let objO=true;$('obj').onclick=()=>{objO=!objO;ui()};
+$('goods').onclick=()=>openT('port');$('r1').onclick=()=>openT('stat');
 let spL=1;$('spd').onclick=()=>{speed=spL=spL==1?2:spL==2?4:1;$('spd').textContent=spL+'×';ui()};
 $('pz').onclick=()=>{speed=speed?0:spL;ui()};
-$('r1').onclick=()=>{const s=tab=='stat';close();if(!s)tab='stat';ui(true)};
-$('wrn').onclick=()=>{const p=PRB();if(!p.length)return;const b=p[pbI++%p.length];close();sel=b;C.x=b.x+1;C.z=b.z+2;C.d=Math.min(C.d,20);ui(true)};
 $('rot').onclick=()=>{C.ta+=Math.PI/4};$('men').onclick=()=>{store();openM('mpau')};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 function openM(k){held=true;$(k).hidden=false;if(k=='mset')sets();if(k=='mpau'){$('pn').textContent=cname;$('pi').textContent=`${era?'Anul 1800':'Pax Romana'}, ${Math.round(POP[0]+POP[1]+POP[2])} locuitori, ${Math.floor(gt/60)} minute de joc. Orașul se salvează singur.`;$('cpy').textContent='Copiază codul orașului'}$(k).querySelector('button.go,button').focus({preventScroll:true});$(k).firstElementChild.scrollTop=0}
@@ -628,7 +657,7 @@ $('df').onclick=e=>{const b=e.target.closest('button');if(b){nDif=+b.dataset.v;n
 $('nst').onclick=()=>{slot=nSlot;dif=nDif;cname=$('cn').value.trim()||'Orașul meu';fresh(1+Math.floor(R()*9999));$('hop').hidden=true;shut('mnew');begin();store()};
 $('imp').onclick=()=>{try{const o=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!Array.isArray(o.b)||!Array.isArray(o.road)||!Number.isInteger(o.seed))throw 0;load(o);slot=nSlot;$('code').value='';shut('mnew');begin();store()}catch(e){fresh(7);slot=-1;$('code').value='';$('code').placeholder='Codul nu e bun. Copiază-l din nou, întreg.'}};
 function goIsl(k){const c=k==2?C2:C1;C.x=c[0];C.z=c[1]+2}$('hop').onclick=()=>goIsl(C.x<40?2:1);
-function hud(v){for(const k of['top','obj','side','bot'])$(k).hidden=!v}
+function hud(v){for(const k of['top','left','side','bot'])$(k).hidden=!v}
 function menu(){close();hud(false);ask=-1;slots();$('menu').hidden=false}
 function begin(){audio();$('menu').hidden=true;hud(true);playing=true;if(!speed)speed=spL;C.d=SW<SH?34:30;ui(true)}
 let epT=0;function epoch(){close();store();playing=false;hud(false);$('eb').hidden=true;$('ep').hidden=false;$('et').textContent='Pax Romana se încheie. Secolele trec peste oraș...';epT=.001;S.quest()}
@@ -650,13 +679,14 @@ const up=e=>{const p=pts.get(e.pointerId);if(!p)return;pts.delete(e.pointerId);p
  if(rd){let n=0;for(const [x,z] of line())if(roadOk(x,z)&&money>=3){occ[ix(x,z)]=-1;tree[ix(x,z)]=0;money-=3;n++}rd=null;if(n){relink();for(const b of B)if(b.t!='port'&&!BD[b.t].sea)face(b);S.build()}ui();return}
  if(moved>9)return;const q=ray(p.x,p.y);if(!q)return;const x=Math.floor(q.x),z=Math.floor(q.z);if(!inn(x,z))return;
  if(p.b==2){close();return}
- if(tool=='del'){wipe(x,z);ui();return}
- if(tool&&BD[tool]){const s=sz(tool);if(e.pointerType=='mouse'||gOn&&x>=gx&&x<gx+s&&z>=gz&&z<gz+s){if(e.pointerType=='mouse')setG(q.x,q.z);if(build(tool,gx,gz)){if(e.pointerType!='mouse')gOn=false;if(tool=='turn')close()}}else{setG(q.x,q.z);const er=can(tool,gx,gz);if(er)toast(er)}ui();return}
+ if(tool=='del'){const p=inPl(x,z);if(p&&!occ[ix(x,z)]){PL.splice(PL.indexOf(p),1);planD=true;S.del()}else wipe(x,z);ui();return}
+ if(tool=='copy'||tool=='move'||tool=='up'){const b=B.find(b=>b.id==occ[ix(x,z)]);if(!b)toast('Apasă pe o clădire');else if(tool=='move')startMv(b);else if(tool=='copy'){if(!BD[b.t].g||!inEra(b.t))toast('Asta nu se poate copia');else pick(b.t)}else if(b.t!='casa')toast('Doar casele se avansează');else if(!canUp(b))toast('Casa nu e încă plină și mulțumită');else upgrade(b);ui();return}
+ if(tool&&BD[tool]){const s=sz(tool);if(e.pointerType=='mouse'||gOn&&x>=gx&&x<gx+s&&z>=gz&&z<gz+s){if(e.pointerType=='mouse')setG(q.x,q.z);const m=mv;if(doPlace()&&!m){if(e.pointerType!='mouse')gOn=false;if(['turn','amfi'].includes(tool))close()}}else{setG(q.x,q.z);}ui();return}
  const b=B.find(b=>b.id==occ[ix(x,z)]);close();if(b)sel=b;ui(true)};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{e.preventDefault();C.d=clamp(C.d*(1+Math.sign(e.deltaY)*.1),6,72)},{passive:false});
 addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{key[e.code]=1;if(!playing)return;if(held){if(e.code=='Escape')for(const m of['mset','mhelp','mpau'])if(!$(m).hidden){shut(m);break}return}if(e.code=='Escape'){if(tab||sel||tool){close();ui()}else $('men').click()}if(e.code=='KeyR')rotK=(rotK+1)%4;if(e.code=='KeyQ')C.ta-=Math.PI/4;if(e.code=='KeyE')C.ta+=Math.PI/4;if(e.code=='Space'&&document.activeElement.tagName!='BUTTON'){e.preventDefault();$('pz').click()}});addEventListener('keyup',e=>key[e.code]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0});
+addEventListener('keydown',e=>{key[e.code]=1;if(!playing)return;if(held){if(e.code=='Escape')for(const m of['mset','mhelp','mpau'])if(!$(m).hidden){shut(m);break}return}if(e.code=='Escape'){if(tab||sel||tool){close();ui()}else $('men').click()}const TK={KeyB:'build',KeyT:'road',KeyO:'stat',KeyG:'port'}[e.code],UK={KeyC:'copy',KeyM:'move',KeyU:'up',KeyX:'del',Delete:'del'}[e.code];if(!e.ctrlKey&&!e.metaKey){if(TK)openT(TK);if(UK)useTool(UK);if(e.code=='KeyP'){planM=!planM;ui(true)}}else if(e.code=='KeyZ'){e.preventDefault();undo()}if(e.code=='KeyR')rotK=(rotK+1)%4;if(e.code=='KeyQ')C.ta-=Math.PI/4;if(e.code=='KeyE')C.ta+=Math.PI/4;if(e.code=='Space'&&document.activeElement.tagName!='BUTTON'){e.preventDefault();$('pz').click()}});addEventListener('keyup',e=>key[e.code]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0});
 
 /* ---------- Desenare ---------- */
 const cc=new T3.Color();
@@ -674,7 +704,7 @@ function draw(dt){now+=dt;for(const b of B)if(b.born<1)b.born+=dt;if(dirty)rebui
  const kx=(key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0),kz=(key.KeyS||key.ArrowDown?1:0)-(key.KeyW||key.ArrowUp?1:0);if(playing&&!held&&(kx||kz)){const v=C.d*[.45,.8,1.3][st.cs]*dt,s=Math.sin(C.a),c=Math.cos(C.a);C.x+=(kx*c+kz*s)*v;C.z+=(kz*c-kx*s)*v}
  C.x=clamp(C.x,2,W-2);C.z=clamp(C.z,2,H);if(!playing)C.ta+=dt*.04;C.a+=(C.ta-C.a)*Math.min(1,dt*7);
  const el=playing?clamp(.5+C.d*.0125,.56,.95):.5,d=playing?C.d:SW<SH?38:32;cam.position.set(C.x+Math.sin(C.a)*Math.cos(el)*d,Y0+Math.sin(el)*d,C.z+Math.cos(C.a)*Math.cos(el)*d);cam.lookAt(C.x,Y0+(playing?0:SW<SH?-3:0),C.z);
- U.tm.value=now;if(playing&&speed&&!held)tod=(tod+dt/540)%1;const T0=tod;if(st.dn&&!epT)tod=.14;const q=clamp(d*.9,11,48);Object.assign(sun.shadow.camera,{left:-q,right:q,top:q,bottom:-q,near:1,far:150});sun.shadow.camera.updateProjectionMatrix();
+ if(planD)plDraw();U.tm.value=now;if(playing&&speed&&!held)tod=(tod+dt/540)%1;const T0=tod;if(st.dn&&!epT)tod=.14;const q=clamp(d*.9,11,48);Object.assign(sun.shadow.camera,{left:-q,right:q,top:q,bottom:-q,near:1,far:150});sun.shadow.camera.updateProjectionMatrix();
  {const s=Math.sin(tod*TAU)+.55,k=clamp((.28-s)/.42,0,1),ng=k*k*(3-2*k),wr=clamp(1-Math.abs(s-.3)/.65,0,1);U.night.value=ng;const az=ng<.5?-1.1+tod*TAU*.42:-.7;V.set(Math.sin(az)*-.85,ng<.5?clamp(.42+s*.42,.42,1.1):.9,.55).normalize();const tx=q*2/2048;sun.target.position.set(Math.round(C.x/tx)*tx,0,Math.round(C.z/tx)*tx);sun.position.copy(sun.target.position).addScaledVector(V,70);
   sun.color.set(0xffefd6).lerp(cc.set(0xff9a55),wr*.75).lerp(cc.set(0x86a8e0),ng);sun.intensity=(3.5-wr*.4)*(1-ng)+1.5*ng;hemi.color.set(0xcfe2f4).lerp(cc.set(0x3f5a8c),ng);hemi.intensity=1.05*(1-ng)+1.25*ng;const ei=.55*(1-ng)+.12*ng;for(const m of[mat,manMat,horseMat])m.envMapIntensity=ei;landMat.envMapIntensity=ei*.8;glowM.material.opacity=ng*.42;
   scene.background.set(0xa9cbd8).lerp(cc.set(0xe8b48e),wr*.6).lerp(cc.set(0x0f1c33),ng);scene.fog.color.copy(scene.background);seaU.sk.value.copy(scene.background);seaU.fc.value.copy(scene.background);seaU.sd.value.copy(V);seaU.sc.value.copy(sun.color).multiplyScalar(ng<.5?3:.8);smM.material.color.set(0xd8d2ca).multiplyScalar(1-ng*.6)}
@@ -696,13 +726,14 @@ function draw(dt){now+=dt;for(const b of B)if(b.born<1)b.born+=dt;if(dirty)rebui
  let si=0;for(const s of smoke){s.t+=dt;s.y+=dt*(.75-s.t*.08);s.x+=dt*(.22+s.t*.12);if(si<260){D.position.set(s.x,s.y,s.z);D.quaternion.copy(cam.quaternion);const q=s.s*(.28+s.t*.42);D.scale.setScalar(q*Math.min(1,s.t*4)*(s.t>3?Math.max(0,4-s.t):1));D.updateMatrix();smM.setMatrixAt(si,D.matrix);const v=.62+Math.min(.38,s.t*.16);smM.setColorAt(si++,cc.setRGB(v,v,v))}}smoke=smoke.filter(s=>s.t<4);fin(smM,si);
  // unealta curentă
  ghost.visible=pad.visible=circ.visible=false;
- if(playing&&tool&&BD[tool]&&gOn){const s=sz(tool),bad=can(tool,gx,gz)||!have(BD[tool].c);ghost.visible=pad.visible=true;const f={t:tool,x:gx,z:gz,r:0};face(f);if(!BD[tool].sea)f.r=(f.r+rotK)%4;ghost.position.set(gx+s/2,Y0,gz+s/2);ghost.rotation.y=f.r*Math.PI/2;gMat.color.set(bad?0xff9080:0xffffff);pad.position.set(gx+s/2,Y0+.05,gz+s/2);pad.scale.set(s,1,s);pad.material.color.set(bad?0xff4a30:0x7dff7a)}
+ if(playing&&tool&&BD[tool]&&gOn){const s=sz(tool),bad=whyNot();ghost.visible=pad.visible=true;const f={t:tool,x:gx,z:gz,r:0};face(f);if(!BD[tool].sea)f.r=(f.r+rotK)%4;ghost.position.set(gx+s/2,Y0,gz+s/2);ghost.rotation.y=f.r*Math.PI/2;gMat.color.set(bad?0xff9080:0xffffff);pad.position.set(gx+s/2,Y0+.05,gz+s/2);pad.scale.set(s,1,s);pad.material.color.set(bad?0xff4a30:0x7dff7a)}
  const cb=ghost.visible?{t:tool,x:gx,z:gz}:sel;if(cb&&B.includes(sel)&&!ghost.visible){pad.visible=true;pad.material.color.set(0xfff3c0);const s=sz(sel.t);pad.position.set(sel.x+s/2,Y0+.05,sel.z+s/2);pad.scale.set(s,1,s)}
  const rr=cb&&(BD[cb.t].ra||cb.t=='forestier'&&5);if(rr){circ.visible=true;const s=sz(cb.t);circ.position.set(cb.x+s/2,Y0+.1,cb.z+s/2);circ.scale.set(rr,1,rr)}
  ren.render(scene,cam);
  g2.clearRect(0,0,SW,SH);if(playing){const pj=(x,y,z)=>{V.set(x,y,z).project(cam);return[(V.x+1)*SW/2,(1-V.y)*SH/2]};
   if(rd)for(const [x,z] of line()){g2.fillStyle=roadOk(x,z)?'#8dff8aaa':inn(x,z)&&occ[ix(x,z)]==-1?'#ffffff66':'#ff5a4099';g2.beginPath();[[0,0],[1,0],[1,1],[0,1]].forEach(([a,b],i)=>{const p=pj(x+a,Y0,z+b);i?g2.lineTo(...p):g2.moveTo(...p)});g2.fill()}
-  g2.textAlign='center';g2.textBaseline='middle';g2.font='800 15px "Alegreya Sans",sans-serif';if(st.wr)for(const b of B){let c=0,t='!';if(BD[b.t].r&&!b.off&&(b.why&&b.why!='Depozitul e plin')&&b.ef<.75)c='#d8452a';else if(!b.ok)c='#d8452a';else if(b.t=='casa'&&b.l<2&&C.d<48&&canUp(b)&&have(UPC[b.l])&&(era||obj>=7)){c='#3f9a4a';t='↑'}if(!c||b.born<1)continue;const s=sz(b.t),[x,y]=pj(b.x+s/2,Y0+2.300,b.z+s/2);if(y<90)continue;g2.fillStyle=c;g2.beginPath();g2.arc(x,y,11,0,TAU);g2.fill();g2.strokeStyle='#fff';g2.lineWidth=2;g2.stroke();g2.fillStyle='#fff';g2.fillText(t,x,y+1)}}
+  if(view)for(const b of B){let v;if(view==1){if(b.t!='casa')continue;v=needs(b).reduce((a,q)=>a+q[1],0)/needs(b).length;if(!b.ok)v=0}else{if(!BD[b.t].r)continue;v=b.ef||0}const s=sz(b.t);g2.fillStyle=v>.9?'#38b04ab0':v>.55?'#f0b429b0':'#e0402cb0';g2.beginPath();[[0,0],[s,0],[s,s],[0,s]].forEach(([a,c],i)=>{const p=pj(b.x+a,Y0+1.1,b.z+c);i?g2.lineTo(...p):g2.moveTo(...p)});g2.fill();const p=pj(b.x+s/2,Y0+1.1,b.z+s/2);g2.fillStyle='#fff';g2.font='800 15px "Alegreya Sans",sans-serif';g2.textAlign='center';g2.fillText(Math.round(v*100)+'%',p[0],p[1]+5)}
+  g2.textAlign='center';g2.textBaseline='middle';g2.font='800 15px "Alegreya Sans",sans-serif';if(st.wr&&!view)for(const b of B){let c=0,t='!';if(BD[b.t].r&&!b.off&&(b.why&&b.why!='Depozitul e plin')&&b.ef<.75)c='#d8452a';else if(!b.ok)c='#d8452a';else if(b.t=='casa'&&b.l<2&&C.d<48&&canUp(b)&&have(UPC[b.l])&&(era||obj>=7)){c='#3f9a4a';t='↑'}if(!c||b.born<1)continue;const s=sz(b.t),[x,y]=pj(b.x+s/2,Y0+2.300,b.z+s/2);if(y<90)continue;g2.fillStyle=c;g2.beginPath();g2.arc(x,y,11,0,TAU);g2.fill();g2.strokeStyle='#fff';g2.lineWidth=2;g2.stroke();g2.fillStyle='#fff';g2.fillText(t,x,y+1)}}
  if(toT>0&&(toT-=dt)<=0)$('toast').style.opacity=0}
 function puff(x,y,z,s){if(smoke.length<260)smoke.push({x,y,z,s,t:0})}
 
