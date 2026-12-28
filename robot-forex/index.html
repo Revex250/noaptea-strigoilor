@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8">
+<title>Robot forex de probă</title>
+<meta name="claude:search" content="A paper-trading forex robot in Romanian. It replays real hourly EUR/USD prices, buys when the price is low against its recent average and sells when it is high, with virtual money. Sliders change the strategy, trade size, stop loss and spread; a chart marks every buy and sell. Also known as a trading simulator or backtester.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#f1ede7);--mut:light-dark(#5d574f,#b0a89d);--pan:light-dark(#fff,#23201d);--line:light-dark(#cfcac2,#3d3833);--red:light-dark(#c8371e,#ff7a5e);--buy:light-dark(#1d5fa8,#7db8f5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+section,header{padding:20px max(4vw,16px);max-width:1240px;margin:auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 8px}h2{font-size:24px;line-height:1.15;margin:0 0 12px}p{margin:0;max-width:66ch}
+small{font-size:14px;color:var(--mut)}
+button,select{font:inherit;font-weight:500;min-height:44px;padding:8px 16px;border:1px solid var(--ink);background:none;color:var(--ink);border-radius:4px;cursor:pointer}
+select option{background:var(--pan)}
+button.main{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.now{display:flex;flex-wrap:wrap;gap:4px 32px;align-items:end;margin-bottom:12px}
+.now b{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
+#chart{display:block;width:100%;height:340px;background:var(--pan);border-radius:4px;touch-action:pan-y}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.bad{color:var(--red)}
+#seek{width:100%;margin-top:12px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red)}
+</style>
+<header><h1>Robot forex de probă</h1><p>Cumpără euro când e ieftin față de media ultimelor ore și vinde când e scump. Banii sunt virtuali, prețurile EUR/USD sunt reale, din trecut.</p></header>
+<section style="padding-top:0">
+<div class="now"><div><small>Cont virtual</small><br><b id="bal">…</b></div><div><span id="chg"></span><br><small id="stat">Se încarcă prețurile…</small></div></div>
+<svg id="chart" role="img" aria-label="Graficul prețului cu cumpărările și vânzările robotului"></svg>
+<input id="seek" type="range" min="0" max="1" value="0" aria-label="Momentul din istoric">
+<div class="bar"><button class="main" id="play">Pornește</button><button id="end">Sari la final</button><button id="zero">De la început</button>
+<select id="speed" aria-label="Viteza"><option value="4">Lent</option><option value="20" selected>Normal</option><option value="120">Rapid</option></select></div>
+</section>
+<style>
+#nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));border-top:2px solid var(--ink)}
+#nums div{padding:12px 12px 12px 0;border-bottom:1px solid var(--line)}#nums b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+</style>
+<section><h2>Rezultatul până acum</h2><div id="nums"></div><p id="hold" style="margin-top:12px"></p></section>
+<style>
+#set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px 32px}
+#set label{display:block}#set span{display:flex;justify-content:space-between;gap:12px}#set output{font-weight:700;white-space:nowrap}
+#set small{display:block;line-height:1.35}
+</style>
+<section><h2>Reglează robotul</h2><div id="set"></div><div class="bar"><button id="def">Setările inițiale</button></div></section>
+<style>
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th{text-align:left;border-bottom:2px solid var(--ink);font-weight:500}td,th{padding:9px 8px 9px 0}td{border-bottom:1px solid var(--line)}td:last-child,th:last-child{text-align:right;padding-right:0}
+td small{display:block}td:last-child{white-space:nowrap}@media(max-width:600px){table{font-size:14px}}
+</style>
+<section><h2>Ultimele tranzacții</h2><table><thead><tr><th>Cumpărat<th>Vândut<th>De ce<th>Câștig</thead><tbody id="log"></tbody></table></section>
+<section><h2>Încearcă pe prețurile tale</h2><p>Încarcă un fișier CSV exportat din platforma brokerului (coloane: dată, deschidere, maxim, minim, închidere). Rămâne în telefonul tău.</p>
+<div class="bar"><input id="csv" type="file" accept=".csv,.txt" aria-label="Fișier CSV cu prețuri" style="font:inherit;padding:8px 0;max-width:100%"></div><p id="msg" role="status"></p></section>
+<section><p><small>Un rezultat bun pe trecut nu garantează nimic pe viitor. Simularea include spreadul, dar nu și dobânda peste noapte (swap) sau alunecarea prețului. Date incluse: EUR/USD la o oră, apr. 2017 – feb. 2018, din pachetul backtesting.py.</small></p></section>
+<script>
+{
+const $=i=>document.getElementById(i);
+const S=[['win','Media pe câte ore',10,200,5,50,v=>v+' ore','Cu cât e mai mare, cu atât robotul tranzacționează mai rar.'],
+['k','Cât de ieftin / scump',.5,3.5,.1,2,v=>v.toFixed(1).replace('.',',')+' σ','Distanța față de medie la care cumpără sau vinde.'],
+['stop','Oprire pierdere',10,200,5,50,v=>v+' pips','Vinde automat dacă prețul scade atât sub cumpărare.'],
+['units','Mărimea tranzacției',100,10000,100,1000,v=>v.toLocaleString('ro-RO')+' €','1.000 € înseamnă 0,01 loturi: circa 0,10 $ pe pip.'],
+['spread','Spread',0,5,.1,1,v=>v.toFixed(1).replace('.',',')+' pips','Costul brokerului la fiecare cumpărare + vânzare.']];
+const START=1000,PIP=1e-4;
+const P={};S.forEach(s=>P[s[0]]=s[5]);
+try{const o=JSON.parse(localStorage.getItem('fx')||'{}');S.forEach(s=>{if(typeof o[s[0]]=='number')P[s[0]]=Math.min(s[3],Math.max(s[2],o[s[0]]))})}catch{}
+let D=[],R=null,i=0,timer=0;
+// Semnalul se ia la inchiderea unei ore; ordinul se executa la deschiderea urmatoarei.
+function sim(D,p){
+  const n=D.length,ma=Array(n).fill(null),sd=Array(n).fill(0),eq=Array(n),T=[],h=p.spread*PIP/2;
+  let s=0,q=0,cash=START,t=null,sig=0;const base=n?D[0].c:0;
+  for(let j=0;j<n;j++){
+    const d=D[j];
+    if(sig==1&&!t){t={a:j,ap:d.o+h};T.push(t)}
+    else if(sig==-1&&t)close(j,d.o-h,'Scump');
+    if(t){const lim=t.ap-p.stop*PIP;if(d.l-h<=lim)close(j,Math.min(lim,d.o-h),'Oprire pierdere')}
+    sig=0;
+    const x=d.c-base;s+=x;q+=x*x;
+    if(j>=p.win){const y=D[j-p.win].c-base;s-=y;q-=y*y}
+    if(j>=p.win-1){const m=s/p.win;ma[j]=m+base;sd[j]=Math.sqrt(Math.max(0,q/p.win-m*m));
+      if(!t&&d.c<ma[j]-p.k*sd[j])sig=1;else if(t&&d.c>ma[j]+p.k*sd[j])sig=-1}
+    eq[j]=cash+(t?(d.c-h-t.ap)*p.units:0);
+  }
+  function close(j,px,why){t.b=j;t.bp=px;t.why=why;t.pl=(px-t.ap)*p.units;cash+=t.pl;t=null}
+  return{ma,sd,eq,T};
+}
+self.sim=sim;
+const usd=v=>v.toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2})+' $',sg=v=>(v>=0?'+':'−')+usd(Math.abs(v));
+const when=d=>d.d.toLocaleDateString('ro-RO',{day:'numeric',month:'short',year:'numeric'})+', '+d.d.toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'});
+const px=v=>v.toFixed(5).replace('.',',');
+function chart(){
+  const el=$('chart'),W=el.clientWidth,H=340;if(!W||!D.length)return;
+  const N=W<600?120:240,a=Math.max(0,i-N+1),X=j=>8+(j-a)/(N-1)*(W-76);let lo=9e9,hi=-9e9;
+  for(let j=a;j<=i;j++){const m=R.ma[j],b=P.k*R.sd[j];lo=Math.min(lo,D[j].l,m?m-b:9e9);hi=Math.max(hi,D[j].h,m?m+b:0)}
+  const Y=v=>H-34-(v-lo)/((hi-lo)||1)*(H-64);let pr='',up='',dn='',av='';
+  for(let j=a;j<=i;j++){const x=X(j).toFixed(1);pr+=(pr?'L':'M')+x+' '+Y(D[j].c).toFixed(1);
+    if(R.ma[j]){const m=R.ma[j],b=P.k*R.sd[j];av+=(av?'L':'M')+x+' '+Y(m).toFixed(1);up+=(up?'L':'M')+x+' '+Y(m+b).toFixed(1);dn='L'+x+' '+Y(m-b).toFixed(1)+dn}}
+  let g=`<path d="${up+dn}" fill="var(--bg)"/><path d="${av}" fill="none" stroke="var(--mut)" stroke-dasharray="4 4"/><path d="${pr}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  const mark=(j,p,b)=>{const x=X(j),y=Y(p),s=b?1:-1;const ty=Math.min(H-38,Math.max(14,y+s*30+(b?2:4)));
+    return`<path d="M${x} ${y+s*3}l8 ${s*14}h-16z" fill="var(--${b?'buy':'red'})" stroke="var(--pan)"/><text x="${Math.min(W-100,Math.max(38,x))}" y="${ty}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--${b?'buy':'red'})">${b?'cumpără':'vinde'}</text>`};
+  for(const t of R.T){if(t.a>=a&&t.a<=i)g+=mark(t.a,t.ap,1);if(t.b>=a&&t.b<=i)g+=mark(t.b,t.bp,0)}
+  const e=(v,y)=>`<text x="${W-62}" y="${y}" font-size="13" fill="var(--mut)">${px(v).slice(0,6)}</text>`;
+  const y=Y(D[i].c);if(Math.abs(y-Y(hi))>18)g+=e(hi,Y(hi)+4);if(Math.abs(y-Y(lo))>18)g+=e(lo,Y(lo)+4);
+  g+=`<circle cx="${X(i)}" cy="${y}" r="4" fill="var(--ink)"/><text x="${W-62}" y="${y+4}" font-size="13" font-weight="700" fill="var(--ink)">${px(D[i].c).slice(0,6)}</text><text x="10" y="${H-10}" font-size="13" fill="var(--mut)">${when(D[a])}</text>`;
+  if(W>330)g+=`<text x="${W-10}" y="${H-10}" text-anchor="end" font-size="13" fill="var(--mut)">${when(D[i])}</text>`;
+  el.setAttribute('viewBox',`0 0 ${W} ${H}`);el.innerHTML=g;
+}
+function show(){
+  if(!D.length)return;
+  const T=R.T.filter(t=>t.a<=i),C=T.filter(t=>t.b<=i),o=T.find(t=>!(t.b<=i)),e=R.eq[i],w=C.filter(t=>t.pl>0);
+  let pk=START,dd=0;for(let j=0;j<=i;j++){pk=Math.max(pk,R.eq[j]);dd=Math.max(dd,pk-R.eq[j])}
+  $('bal').textContent=usd(e);$('chg').textContent=sg(e-START)+' față de '+usd(START);$('chg').className=e<START?'bad':'';
+  $('stat').textContent=o?'Ține euro cumpărat la '+px(o.ap):'Așteaptă un preț ieftin';
+  const avg=a=>a.length?a.reduce((s,t)=>s+t.pl,0)/a.length:0,l=C.filter(t=>t.pl<=0);
+  $('nums').innerHTML=[[C.length,'tranzacții încheiate'],[C.length?Math.round(w.length/C.length*100)+'%':'–','câștigătoare'],[sg(avg(w)),'câștig mediu'],[l.length?sg(avg(l)):'–','pierdere medie'],[usd(C.length*P.spread*PIP*P.units),'plătit pe spread'],[usd(dd),'cea mai mare scădere']].map(([b,s])=>`<div><b>${b}</b><small>${s}</small></div>`).join('');
+  $('hold').textContent='Pentru comparație: dacă cumpărai '+S[3][6](P.units)+' la început și nu mai făceai nimic, aveai '+sg((D[i].c-D[0].o-P.spread*PIP)*P.units)+'.';
+  $('log').innerHTML=C.slice(-10).reverse().map(t=>`<tr><td>${px(t.ap)}<small>${when(D[t.a])}</small><td>${px(t.bp)}<small>${when(D[t.b])}</small><td>${t.why}<td class="${t.pl<0?'bad':''}">${sg(t.pl)}`).join('')||'<tr><td colspan="4">Încă nicio tranzacție încheiată.';
+  $('seek').value=i;chart();
+}
+function run(){R=sim(D,P);show()}
+function stop(){clearInterval(timer);timer=0;$('play').textContent='Pornește'}
+$('play').onclick=()=>{if(timer)return stop();if(!D.length)return;if(i>=D.length-1)i=0;$('play').textContent='Pauză';
+  timer=setInterval(()=>{i=Math.min(D.length-1,i+Math.max(1,Math.round($('speed').value/10)));show();if(i>=D.length-1)stop()},100)};
+$('end').onclick=()=>{stop();i=Math.max(0,D.length-1);show()};$('zero').onclick=()=>{stop();i=0;show()};
+$('seek').oninput=e=>{stop();i=+e.target.value;show()};
+$('set').innerHTML=S.map(([k,n,a,b,s,,,h])=>`<label><span>${n}<output id="o-${k}"></output></span><input id="${k}" type="range" min="${a}" max="${b}" step="${s}"><small>${h}</small></label>`).join('');
+const sync=()=>S.forEach(s=>{$(s[0]).value=P[s[0]];$('o-'+s[0]).textContent=s[6](P[s[0]])});
+const save=()=>{try{localStorage.setItem('fx',JSON.stringify(P))}catch{}};
+S.forEach(s=>$(s[0]).oninput=e=>{P[s[0]]=+e.target.value;sync();save();if(D.length)run()});
+$('def').onclick=()=>{S.forEach(s=>P[s[0]]=s[5]);sync();save();if(D.length)run()};
+function parse(txt){
+  const out=[];
+  for(const r of txt.split(/\r?\n/)){
+    const c=r.trim().split(/[,;\t]/).map(x=>x.replace(/"/g,'').trim());let m=/^(\d{4})[-./](\d\d)[-./](\d\d)(?:[ T](\d\d):(\d\d))?/.exec(c[0]),k=1;if(!m)continue;
+    let hh=m[4]||0,mm=m[5]||0;const t=/^(\d\d):(\d\d)/.exec(c[1]);if(t){hh=t[1];mm=t[2];k=2}
+    const[o,h,l,cl]=c.slice(k,k+4).map(Number);if(![o,h,l,cl].every(v=>v>0&&isFinite(v)))continue;
+    out.push({d:new Date(+m[1],m[2]-1,+m[3],+hh,+mm),o,h,l,c:cl});
+  }
+  return out.sort((a,b)=>a.d-b.d);
+}
+function load(rows,at){stop();D=rows;$('seek').max=D.length-1;i=Math.min(at,D.length-1);run()}
+$('csv').onchange=async e=>{const f=e.target.files[0];if(!f)return;const r=parse(await f.text());
+  if(r.length<250){$('msg').textContent='Am găsit doar '+r.length+' rânduri de prețuri valide; sunt necesare cel puțin 250.';return}
+  if(r[0].c>5){$('msg').textContent='Merg doar perechi cotate în jur de 1 (EUR/USD, GBP/USD). Cele cu yen au alt pip.';return}
+  load(r,r.length-1);$('msg').textContent='Am încărcat '+r.length+' rânduri. Rezultatul de sus este pe prețurile tale.'};
+const ro=new ResizeObserver(chart);ro.observe($('chart'));sync();
+async function boot(s){
+  if(s?.P){Object.assign(P,s.P);sync()}
+  try{const r=await fetch('eurusd.csv');if(!r.ok)throw 0;load(parse(await r.text()),s?.i??900)}catch{$('stat').textContent='Prețurile nu s-au încărcat. Reîncarcă pagina.'}
+}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({P,i}));hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>

@@ -22,3 +22,11 @@ Joc original de construit orașe pe insule: 9 insule, 5 clase sociale, corăbii,
 - Poze: https://revex250.github.io/noaptea-strigoilor/empire/
 - Varianta de PC, în Unity, este în lucru: [empire/unity](empire/unity)
 - Regulile sunt scrise în C# și traduse automat în JavaScript cu [empire/unelte](empire/unelte), deci ambele variante joacă la fel.
+
+## Robot forex de probă
+
+Simulator care cumpără euro când e ieftin și vinde când e scump, cu bani virtuali, pe prețuri EUR/USD reale din 2017–2018. Nu este legat la niciun broker.
+
+**Deschide:** https://revex250.github.io/noaptea-strigoilor/robot-forex/
+
+- Prețurile din `eurusd.csv` provin din pachetul [backtesting.py](https://github.com/kernc/backtesting.py) (licență AGPL-3.0).
