@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Insula Aburului</title>
+<meta name="claude:search" content="Joc 3D de construit orașe în browser, în limba română, plasat în secolul al XIX-lea. Construiești case, drumuri și lanțuri de producție pe o insulă, faci comerț cu vapoare, crești populația din țărani în meșteri și ingineri, cumperi a doua insulă și ridici Turnul de Fier. City builder, strategie economică, telefon și PC.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Vollkorn+SC:wght@700;900&display=swap">
+<style>
+:root{color-scheme:dark;--p:#133b40f5;--p2:#1f5358;--cr:#fbf0d9;--cu:#e0854a;--ok:#9fd67a;--bad:#ff8a70}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#2f8f9a;color:var(--cr);font:500 16px/1.35 "Alegreya Sans",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#fx{pointer-events:none}
+h1,h2,h3{font-family:"Vollkorn SC",Georgia,serif;margin:0;line-height:1.05}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:var(--p2);border-radius:8px;touch-action:manipulation;min-height:44px}
+button:focus-visible{outline:3px solid #fff}
+button:disabled{opacity:.5;cursor:default}
+[hidden]{display:none!important}
+.go{background:#b9501f;font-weight:800}
+svg.i{width:22px;height:22px;flex:none;vertical-align:-5px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c"></canvas><canvas id="fx"></canvas>
+
+<style>
+#top{position:fixed;left:0;right:0;top:0;background:var(--p);border-bottom:3px solid var(--cu);z-index:3}
+#r1{display:flex;gap:14px;align-items:center;padding:7px 12px;font-weight:700;overflow-x:auto;white-space:nowrap;touch-action:pan-x;scrollbar-width:none}
+#r1 b{font-size:20px}#r1 small{font-size:14px;color:var(--ok)}#r1 small.neg{color:var(--bad)}
+#r1 span{flex:none;display:flex;gap:5px;align-items:center}#r1 i{width:12px;height:12px;border-radius:50%}
+#goods{display:flex;gap:4px;overflow-x:auto;padding:0 8px 7px;touch-action:pan-x;scrollbar-width:none}
+#goods span{display:flex;gap:4px;align-items:center;background:#0b282c;border-radius:6px;padding:3px 7px;font-weight:700;font-size:15px;flex:none}
+#goods .full{color:#ffd27a}#goods .zero{opacity:.5}
+#side{position:fixed;right:8px;top:98px;display:grid;gap:6px;z-index:2}
+#side button{width:46px;height:46px;background:var(--p);font-weight:800;display:grid;place-items:center}
+#obj{position:fixed;left:8px;top:98px;max-width:min(300px,calc(100% - 76px));background:var(--cr);color:#23302f;border-radius:8px;padding:8px 12px;z-index:2;text-align:left;border-left:0;min-height:0;box-shadow:0 3px 10px #0004}
+#obj b{display:block;font-size:17px}#obj span{font-size:15px;line-height:1.25;display:block}
+#toast{position:fixed;left:50%;top:210px;transform:translateX(-50%);background:#0b282cee;padding:9px 16px;border-radius:8px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;z-index:4;text-align:center;max-width:88%}
+</style>
+<div id="top" hidden><div id="r1"></div><div id="goods"></div></div>
+<button id="obj" hidden></button>
+<div id="side" hidden>
+<button id="spd" aria-label="Viteza jocului">1×</button>
+<button id="rot" aria-label="Rotește camera"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M19 12a7 7 0 1 1-2-5M18 2v5h-5"/></svg></button>
+<button id="hop" aria-label="Cealaltă insulă" hidden><svg width="26" height="24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 16h20l-3 5H6zM12 14V3l7 8h-7"/></svg></button>
+<button id="men" aria-label="Meniu"><svg width="24" height="24" stroke="currentColor" stroke-width="3"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button></div>
+<div id="toast" role="status"></div>
+
+<style>
+#bot{position:fixed;left:0;right:0;bottom:0;z-index:3;background:var(--p);border-top:3px solid var(--cu)}
+#tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px;max-width:760px;margin:auto}
+#tabs button{font-weight:700;font-size:14px;padding:4px 1px;min-height:50px}#tabs .on{background:var(--cr);color:#133b40}
+#list{display:flex;gap:7px;overflow-x:auto;padding:9px 9px 3px;touch-action:pan-x}
+#list button{flex:none;width:148px;text-align:left;padding:8px 10px;display:grid;align-content:start;gap:2px;font-size:14px;line-height:1.25}
+#list b{font-size:16px}#list button.on{background:var(--cr);color:#133b40}#list em{font-style:normal;opacity:.85}
+.cost{display:flex;flex-wrap:wrap;gap:2px 8px;font-weight:800}.cost svg.i{width:17px;height:17px;vertical-align:-3px}.cost .no{color:var(--bad)}.on .cost .no{color:#b02a10}
+#info{padding:11px 14px 6px;max-width:760px;margin:auto;max-height:46vh;overflow-y:auto;touch-action:pan-y}
+#info h3{font-size:22px;padding-right:44px}#info p{margin:4px 0}#info h3+p{padding-right:44px}#info .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}#info .row button{padding:8px 14px;font-weight:700}
+#x{position:absolute;right:8px;top:8px;width:44px;font-size:22px}
+.need{display:flex;flex-wrap:wrap;gap:4px 14px;font-weight:700}.y{color:var(--ok)}.n{color:var(--bad)}
+.tr{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,2fr);gap:8px;align-items:center;padding:4px 0;border-top:1px solid #ffffff22}
+.tr div{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.tr button{font-size:14px;padding:2px}.tr .on{background:var(--cr);color:#133b40;font-weight:800}
+</style>
+<div id="bot" hidden><button id="x" hidden aria-label="Închide">×</button><div id="info" hidden></div><div id="list" hidden></div>
+<div id="tabs"><button data-t="road">Drum</button><button data-t="home">Case</button><button data-t="prod">Ateliere</button><button data-t="serv">Oraș</button><button data-t="port">Comerț</button><button data-t="del">Șterge</button></div></div>
+
+<style>
+.scr{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:5vh 20px 6vh;background:linear-gradient(#0f4a5599,#0f4a5500 35%,#0c2f34f2 85%)}
+.scr h1{font-weight:900;font-size:clamp(50px,13vw,104px);text-shadow:0 4px 0 #8f3d17,0 8px 24px #0007}
+.scr div{display:grid;gap:12px;justify-items:center;max-width:460px}.scr p{margin:0;font-size:18px}.scr button{font-size:20px;padding:11px 30px;min-width:240px}
+#win{justify-content:center;gap:22px;background:#0c2f34e0}
+</style>
+<div id="menu" class="scr"><h1>Insula<br>Aburului</h1><div><p id="mt">Pornești cu un port și câteva scânduri. Fă din insulă un oraș industrial și ridică Turnul de Fier.</p><button class="go" id="cont" hidden>Continuă orașul</button><button class="go" id="neu">Oraș nou</button><button id="snd">Sunet: pornit</button></div></div>
+<div id="win" class="scr" hidden><h1>Turnul de Fier</h1><div><p id="wt"></p><button class="go" id="wc">Continuă să construiești</button></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i),T3=window.THREE,TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),R=Math.random;
+if(!T3)$('mt').textContent='Jocul nu s-a putut încărca. Verifică internetul și deschide pagina din nou.';
+
+/* ---------- Date ---------- */
+const IC={ // iconițe desenate 24x24
+ lemn:'<path fill="#b9794a" d="M2 9h15v7H2z"/><circle cx="17.500" cy="12.500" r="4" fill="#e9c08d"/><circle cx="17.500" cy="12.500" r="1.600" fill="#b9794a"/>',
+ scanduri:'<path fill="#e2b06b" d="M2 6h20v4H2zM2 11h20v4H2zM2 16h20v4H2z"/>',
+ peste:'<path fill="#8fd0e6" d="M2 12q8-9 15 0l5-5v10l-5-5q-7 9-15 0"/><circle cx="7" cy="11" r="1.200" fill="#133"/>',
+ lana:'<g fill="#f6efe0"><circle cx="8" cy="12" r="5"/><circle cx="15" cy="10" r="5"/><circle cx="14" cy="15" r="5"/></g>',
+ haine:'<path fill="#d95b4a" d="M8 3l4 2 4-2 6 4-3 5-2-1v10H7V11l-2 1-3-5z"/>',
+ lut:'<path fill="#c2794f" d="M2 19q2-9 7-10 5-4 8 1 5 2 5 9z"/>',
+ caramizi:'<path fill="#cf5a3a" d="M2 5h9v6H2zM13 5h9v6h-9zM7 13h10v6H7z"/>',
+ grau:'<path stroke="#f0c24a" stroke-width="2.500" fill="none" d="M12 22V6M12 9L8 5M12 9l4-4M12 14l-5-4M12 14l5-4M12 19l-5-4M12 19l5-4"/>',
+ paine:'<path fill="#dc9a4e" d="M2 12q0-7 10-7t10 7q0 6-3 7H5q-3-1-3-7"/><path stroke="#8d5423" stroke-width="2" d="M8 8l2 5M13 7l2 5"/>',
+ minereu:'<path fill="#a9836f" d="M3 19l4-11 6-4 8 7-1 8z"/><path fill="#f0a878" d="M9 12l3-3 3 4-4 3z"/>',
+ carbune:'<path fill="#101618" stroke="#8a999c" stroke-width="1.500" d="M3 18l3-9 7-4 7 6 1 7-8 2z"/>',
+ otel:'<path fill="#b8c9d1" d="M3 5h18v4h-6v6h6v4H3v-4h6V9H3z"/>',
+ cafea:'<path fill="#fbf0d9" d="M4 9h13v7q0 4-6 4t-7-4z"/><path fill="none" stroke="#fbf0d9" stroke-width="2" d="M17 11q5 0 4 3t-5 2M8 3v3M12 3v3"/>',
+ ceasuri:'<circle cx="12" cy="13" r="8.500" fill="#e9c25a"/><circle cx="12" cy="13" r="6" fill="#fff8e6"/><path stroke="#333" stroke-width="2" fill="none" d="M12 9v4l3 2M12 2v3"/>',
+ bani:'<circle cx="12" cy="12" r="9" fill="#f0c24a"/><circle cx="12" cy="12" r="5.500" fill="none" stroke="#a8741c" stroke-width="2"/>'};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const GN={lemn:['Lemn',6],scanduri:['Scânduri',14],peste:['Pește',10],lana:['Lână',12],haine:['Haine',28],lut:['Lut',7],caramizi:['Cărămizi',20],grau:['Grâu',12],paine:['Pâine',34],minereu:['Minereu',16],carbune:['Cărbune',16],otel:['Oțel',60],cafea:['Cafea',48],ceasuri:['Ceasuri',150]};
+const TN=[['Țărani','#e9b872',10],['Meșteri','#7fc4e8',20],['Ingineri','#e88ab0',30]];
+// nevoi: consum pe minut și bani pe minut pentru o casă plină
+const ND=[{peste:[.3,7],haine:[.2,8]},{peste:[.3,8],haine:[.25,11],paine:[.25,17]},{haine:[.25,12],paine:[.3,20],cafea:[.25,26],ceasuri:[.1,34]}];
+const SV=[['piata'],['piata','scoala'],['piata','scoala','teatru']];
+// c: cost, w:[lucrători,treaptă], up: întreținere/min, r: producții/min, un: deblocare [treaptă,oameni]
+const BD={
+ casa:{n:'Casă',g:'home',s:2,c:{scanduri:3},up:0,d:'Locuință pentru 10 țărani. Mai târziu o poți avansa.'},
+ forestier:{n:'Tăietor de lemne',g:'prod',s:2,c:{bani:80},w:[5,0],up:3,r:9,o:'lemn',d:'Pune-l lângă pădure.'},
+ gater:{n:'Gater',g:'prod',s:2,c:{bani:100},w:[10,0],up:4,r:9,i:{lemn:1},o:'scanduri',d:'Taie lemnul în scânduri.'},
+ pescar:{n:'Pescărie',g:'prod',s:2,c:{bani:120,scanduri:4},w:[15,0],up:9,r:3,o:'peste',sea:1,d:'Se pune pe țărm, cu un colț în apă.'},
+ oi:{n:'Fermă de oi',g:'prod',s:3,c:{bani:150,scanduri:4},w:[10,0],up:5,r:3,o:'lana',un:[0,40],d:'Dă lână pentru croitorie.'},
+ croitor:{n:'Croitorie',g:'prod',s:2,c:{bani:220,scanduri:6},w:[20,0],up:10,r:3,i:{lana:1},o:'haine',un:[0,40],d:'Face haine din lână.'},
+ lutarie:{n:'Lutărie',g:'prod',s:2,c:{bani:200,scanduri:6},w:[15,0],up:6,r:5,o:'lut',dep:1,un:[0,80],d:'Se pune pe pământul roșcat.'},
+ caramidar:{n:'Cărămidărie',g:'prod',s:2,c:{bani:300,scanduri:8},w:[20,0],up:9,r:5,i:{lut:1},o:'caramizi',un:[0,80],d:'Arde lutul în cărămizi.'},
+ grau:{n:'Lan de grâu',g:'prod',s:3,c:{bani:250,scanduri:4},w:[15,0],up:6,r:3,o:'grau',un:[1,1],d:'Dă grâu pentru brutărie.'},
+ brutar:{n:'Brutărie',g:'prod',s:2,c:{bani:450,scanduri:6,caramizi:6},w:[20,1],up:14,r:3,i:{grau:1},o:'paine',un:[1,1],d:'Coace pâine pentru meșteri.'},
+ mina:{n:'Mină de fier',g:'prod',s:2,c:{bani:700,scanduri:10,caramizi:10},w:[25,1],up:14,r:3,o:'minereu',dep:2,un:[1,100],d:'Se pune pe piatra ruginie, lângă munte.'},
+ carbuni:{n:'Mină de cărbune',g:'prod',s:2,c:{bani:600,scanduri:10,caramizi:8},w:[20,1],up:12,r:3,o:'carbune',dep:3,un:[1,100],d:'Doar pe Insula de Est, pe pământul negru.'},
+ otelarie:{n:'Oțelărie',g:'prod',s:3,c:{bani:1200,scanduri:12,caramizi:20},w:[30,1],up:24,r:3,i:{minereu:1,carbune:1},o:'otel',un:[1,100],d:'Topește minereu cu cărbune.'},
+ cafea:{n:'Plantație de cafea',g:'prod',s:3,c:{bani:500,scanduri:8},w:[15,0],up:8,r:2.500,o:'cafea',isl:2,un:[1,100],d:'Crește doar pe Insula de Est.'},
+ ceas:{n:'Ceasornicărie',g:'prod',s:3,c:{bani:2000,caramizi:20,otel:12},w:[40,2],up:36,r:1.500,i:{otel:1,scanduri:1},o:'ceasuri',un:[2,1],d:'Marfă scumpă, foarte bună de vândut.'},
+ piata:{n:'Piață',g:'serv',s:3,c:{bani:250,scanduri:8},up:10,ra:9,d:'Toate casele au nevoie de una aproape.'},
+ depozit:{n:'Depozit',g:'serv',s:2,c:{bani:200,scanduri:10},up:4,d:'Încă 30 de locuri pentru fiecare marfă. Atelierele legate de el merg ca lângă port.'},
+ scoala:{n:'Școală',g:'serv',s:3,c:{bani:700,scanduri:10,caramizi:12},up:20,ra:11,un:[1,1],d:'Cerută de meșteri și de ingineri.'},
+ teatru:{n:'Teatru',g:'serv',s:3,c:{bani:2200,caramizi:25,otel:15},up:40,ra:13,un:[2,1],d:'Cerut de ingineri.'},
+ turn:{n:'Turnul de Fier',g:'serv',s:3,c:{bani:20000,caramizi:60,otel:70,ceasuri:15},up:0,un:[2,90],d:'Monumentul care îți aduce victoria.'},
+ port:{n:'Port',g:'',s:3,c:{},up:0,d:'Toată marfa ajunge aici. Leagă atelierele de el prin drumuri.'}};
+const UPC=[{bani:60,scanduri:3,caramizi:4},{bani:250,caramizi:6,otel:4}];
+const ISL={bani:2500,scanduri:25};
+const cnt=t=>B.filter(b=>b.t==t).length,tier=k=>B.filter(b=>b.t=='casa'&&b.l>=k).length;
+const OB=[['Taie lemne','Ateliere → Tăietor de lemne, lângă copaci. Drumul se face singur până la port.',()=>cnt('forestier'),1,150],
+ ['Fă scânduri','Construiește un Gater. Scândurile îți trebuie la orice clădire.',()=>cnt('gater'),1,200],
+ ['Adu oameni','Pune 5 case lângă drum. Oamenii lucrează și plătesc.',()=>cnt('casa'),5,200],
+ ['Hrănește-i','Pune o Pescărie pe țărm.',()=>cnt('pescar'),1,200],
+ ['Inima satului','Construiește o Piață lângă case.',()=>cnt('piata'),1,250],
+ ['Satul crește','Ajungi la 60 de țărani. Mai pune case, câte 10 oameni în fiecare.',()=>POP[0],60,300],
+ ['Haine călduroase','Fă o Fermă de oi și o Croitorie.',()=>Math.min(1,cnt('oi'))+Math.min(1,cnt('croitor')),2,400],
+ ['Cărămidă','Ajungi la 80 de țărani, apoi fă o Lutărie și o Cărămidărie.',()=>Math.min(1,cnt('lutarie'))+Math.min(1,cnt('caramidar')),2,500],
+ ['Primii meșteri','Apasă pe o casă plină și avanseaz-o. Fă asta cu 3 case.',()=>tier(1),3,500],
+ ['Pâine și carte','Fă un Lan de grâu, o Brutărie și o Școală.',()=>Math.min(1,cnt('grau'))+Math.min(1,cnt('brutar'))+Math.min(1,cnt('scoala')),3,800],
+ ['Oraș de meșteri','Ajungi la 100 de meșteri. Păstrează și destui țărani la muncă.',()=>POP[1],100,1200],
+ ['Peste mare','Deschide Comerț și cumpără Insula de Est.',()=>own2?1:0,1,800],
+ ['Epoca oțelului','Fă o Mină de fier, o Mină de cărbune pe Insula de Est și o Oțelărie.',()=>Math.min(1,cnt('mina'))+Math.min(1,cnt('carbuni'))+Math.min(1,cnt('otelarie')),3,1500],
+ ['Aroma cafelei','Fă o Plantație de cafea pe Insula de Est.',()=>cnt('cafea'),1,600],
+ ['Primii ingineri','Avansează 3 case de meșteri.',()=>tier(2),3,1500],
+ ['Lux','Fă o Ceasornicărie și un Teatru.',()=>Math.min(1,cnt('ceas'))+Math.min(1,cnt('teatru')),2,2500],
+ ['Turnul de Fier','Ajungi la 90 de ingineri și ridică monumentul.',()=>cnt('turn'),1,5000]];
+
+/* ---------- Harta ---------- */
+const W=74,H=42,N=W*H,ix=(x,z)=>z*W+x,inn=(x,z)=>x>=0&&z>=0&&x<W&&z<H;
+let seed=1,ty,dep,tree,occ,isl,net,ports,B=[],nid=1,own2=false,stock={},money=0,mode_={},obj=0,POP=[0,0,0],WK=[0,0,0],EF=[1,1,1],sup={},won=false,flow=0,gt=0;
+const C1=[21,21],C2=[58,20];
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gen(s){seed=s;const r=rng(s),L=[];for(let i=0;i<900;i++)L.push(r());
+ const vn=(x,y)=>{const a=Math.floor(x),b=Math.floor(y),f=x-a,g=y-b,h=(i,j)=>L[((i*37+j*91)%900+900)%900],u=f*f*(3-2*f),v=g*g*(3-2*g);return(h(a,b)*(1-u)+h(a+1,b)*u)*(1-v)+(h(a,b+1)*(1-u)+h(a+1,b+1)*u)*v};
+ ty=new Uint8Array(N);dep=new Uint8Array(N);tree=new Uint8Array(N);occ=new Int32Array(N);isl=new Uint8Array(N);net=new Uint8Array(N);ports=[];
+ for(let z=1;z<H-1;z++)for(let x=1;x<W-1;x++){const n=(vn(x/5,z/5)-.5)*.55,a=1-Math.hypot((x-C1[0])/18.5,(z-C1[1])/17)+n,b=1-Math.hypot((x-C2[0])/12.5,(z-C2[1])/13.5)+n;if(a>.09||b>.09){ty[ix(x,z)]=2;isl[ix(x,z)]=a>b?1:2}}
+ const blob=(cx,cz,q)=>{for(let z=0;z<H;z++)for(let x=0;x<W;x++){const i=ix(x,z);if(ty[i]&&Math.hypot(x-cx,(z-cz)*1.2)+vn(x/2+50,z/2)*2.500<q)ty[i]=3}};
+ blob(C1[0]-7,C1[1]-9,5.500);blob(C1[0]+7,C1[1]-10,5);blob(C2[0]+1,C2[1]-8,4.800);
+ const patch=(cx,cz,k,w=3)=>{for(let z=0;z<3;z++)for(let x=0;x<w;x++){const i=ix(cx+x,cz+z);ty[i]=2;dep[i]=k;isl[i]=cx>40?2:1}for(let z=0;z<6;z++)for(let x=-1;x<=w;x++){const i=ix(cx+x,cz+z);if(ty[i]==3)ty[i]=2}};
+ patch(C1[0]-8,C1[1]-4,2,4);patch(C1[0]+6,C1[1]-5,2,4);patch(C1[0]-13,C1[1]+3,1,4);patch(C1[0]+9,C1[1]+3,1,4);patch(C2[0]-5,C2[1]-3,3,4);patch(C2[0]+3,C2[1]-3,3,4);
+ for(const [k,c] of[[1,C1],[2,C2]]){let z=c[1]+3;while(z<H-6&&ty[ix(c[0],z)])z++;for(let x=-2;x<3;x++)for(let q=-5;q<4;q++){const i=ix(c[0]+x,z+q);if(q<-1){ty[i]=2;isl[i]=k;dep[i]=0}else if(Math.abs(x)<2||q>1){ty[i]=q==-1?2:0}}ports[k]=[c[0]-1,z-1]}
+ for(let z=1;z<H-1;z++)for(let x=1;x<W-1;x++){const i=ix(x,z);if(ty[i]==2&&!dep[i]&&(!ty[i-1]||!ty[i+1]||!ty[i-W]||!ty[i+W]))ty[i]=1}
+ for(let z=0;z<H;z++)for(let x=0;x<W;x++){const i=ix(x,z);if(ty[i]==2&&!dep[i]){const n=vn(x/4+20,z/4+9);const c=isl[i]==1?C1:C2,cen=Math.hypot(x-c[0],z-c[1]-3);if(r()<(n>.56?.85:n>.44?.18:.04)*(cen<6?.15:1))tree[i]=1}}
+ for(const k of[1,2])for(let x=-2;x<5;x++)for(let q=-4;q<0;q++)tree[ix(ports[k][0]+x,ports[k][1]+q)]=0}
+
+/* ---------- Reguli ---------- */
+const sz=t=>BD[t].s;
+function tiles(t,x,z){const a=[];for(let j=0;j<sz(t);j++)for(let i=0;i<sz(t);i++)a.push([x+i,z+j]);return a}
+function rim(t,x,z){const s=sz(t),a=[];for(let i=0;i<s;i++)a.push([x+i,z+s,0],[x+s,z+i,1],[x+i,z-1,2],[x-1,z+i,3]);return a.filter(p=>inn(p[0],p[1]))}
+const unl=t=>{const u=BD[t].un;return !u||(PK[u[0]]||0)>=u[1]};let PK=[0,0,0];
+function can(t,x,z){const d=BD[t];let sea=0,land=0,dp=0;for(const [a,b] of tiles(t,x,z)){if(!inn(a,b))return'În afara hărții';const i=ix(a,b);if(occ[i])return'Locul e ocupat';if(ty[i]==3)return'Pe munte nu se poate construi';if(ty[i]==0)sea++;else{land++;if(isl[i]==2&&!own2)return'Insula de Est nu e a ta încă';if(dep[i]&&dep[i]!=d.dep)return'Aici e zăcământ, merge doar o mină sau o lutărie';if(d.isl&&isl[i]!=d.isl)return'Crește doar pe Insula de Est';if(ty[i]==1&&!d.sea)return'Prea aproape de apă'}if(d.dep&&dep[i]==d.dep)dp++}
+ if(d.sea){if(!sea||!land)return'Pune-o pe țărm, jumătate în apă'}else if(sea)return'Nu se poate construi pe apă';
+ if(d.dep&&!dp)return d.d;return''}
+const have=c=>Object.entries(c).every(([k,v])=>(k=='bani'?money:stock[k])>=v);
+const pay=(c,m=1)=>{for(const k in c)if(k=='bani')money-=c[k]*m;else stock[k]-=c[k]*m};
+const roadOk=(x,z)=>{if(!inn(x,z))return false;const i=ix(x,z);return !occ[i]&&(ty[i]==1||ty[i]==2)&&(isl[i]!=2||own2)};
+function relink(){net.fill(0);const q=[];for(const b of B)if(b.t=='port'||b.t=='depozit')for(const [x,z] of rim(b.t,b.x,b.z)){const i=ix(x,z);if(occ[i]==-1&&!net[i]){net[i]=1;q.push(i)}}
+ // un depozit izolat primește și el: rețeaua lui e legată prin definiție
+ while(q.length){const i=q.pop();for(const j of[i-1,i+1,i-W,i+W])if(occ[j]==-1&&!net[j]){net[j]=1;q.push(j)}}
+ for(const b of B){b.ok=b.t=='port'||b.t=='depozit'||rim(b.t,b.x,b.z).some(([x,z])=>net[ix(x,z)]);if(b.t=='forestier'){let n=0;for(let z=-4;z<6;z++)for(let x=-4;x<6;x++)if(inn(b.x+x,b.z+z)&&tree[ix(b.x+x,b.z+z)])n++;b.k=clamp(n/10,.1,1)}}
+ dirty=true}
+function autoRoad(b){if(b.ok)return 0;const from=new Int32Array(N).fill(-2),q=[];for(const [x,z] of rim(b.t,b.x,b.z))if(roadOk(x,z)||occ[ix(x,z)]==-1){const i=ix(x,z);from[i]=-1;q.push(i)}
+ const goal=new Uint8Array(N);for(const p of B)if((p.t=='port'||p.t=='depozit')&&p!==b)for(const [x,z] of rim(p.t,p.x,p.z))goal[ix(x,z)]=1;
+ for(let h=0;h<q.length;h++){const i=q[h];if(net[i]||goal[i]){let n=0;for(let k=i;k>=0;k=from[k])if(!occ[k]){occ[k]=-1;tree[k]=0;n++}money-=n*3;relink();return n}
+  for(const j of[i-1,i+1,i-W,i+W])if(from[j]==-2&&(roadOk(j%W,j/W|0)||occ[j]==-1)){from[j]=i;q.push(j)}}return -1}
+function add(t,x,z,o={}){const b={id:nid++,t,x,z,r:0,l:0,p:t=='casa'?2:0,k:1,pr:0,run:false,ef:1,born:0,...o};B.push(b);for(const [a,c] of tiles(t,x,z)){occ[ix(a,c)]=b.id;tree[ix(a,c)]=0}return b}
+function face(b){let best=null;if(b.t=='port')b.r=0;else if(BD[b.t].sea){const n=[0,0,0,0];for(const [x,z,s] of rim(b.t,b.x,b.z))if(!ty[ix(x,z)])n[s]++;for(const [a,c] of tiles(b.t,b.x,b.z))if(!ty[ix(a,c)]){if(c>b.z)n[0]++;else n[2]++;if(a>b.x)n[1]++;else n[3]++}b.r=n.indexOf(Math.max(...n))}
+ else{for(const [x,z,s] of rim(b.t,b.x,b.z))if(occ[ix(x,z)]==-1){best=s;break}b.r=best??0}}
+function build(t,x,z){const e=can(t,x,z);if(e){toast(e);S.no();return null}if(!unl(t)){toast('Încă nu e deblocat');return null}if(!have(BD[t].c)){toast('Nu ai destule resurse');S.no();return null}
+ pay(BD[t].c);const b=add(t,x,z);relink();const n=autoRoad(b);face(b);if(n<0)toast('Nu găsesc loc de drum până la port. Trage tu unul.');S.build();if(t=='turn'&&!won)victory();dirty=true;return b}
+function wipe(x,z){const i=ix(x,z),o=occ[i];if(!o)return;if(o==-1){occ[i]=0;relink();S.del();return}const b=B.find(b=>b.id==o);if(!b||b.t=='port'){if(b)toast('Portul nu se poate demola');return}
+ for(const [a,c] of tiles(b.t,b.x,b.z))occ[ix(a,c)]=0;B.splice(B.indexOf(b),1);for(const k in BD[b.t].c){const v=Math.floor(BD[b.t].c[k]/2);if(k=='bani')money+=v;else stock[k]=Math.min(cap(),stock[k]+v)}if(sel===b)close();relink();S.del()}
+let capV=60;const cap=()=>capV;
+const needs=b=>{const a=[];for(const g in ND[b.l])a.push([g,sup[b.l+g]??0,GN[g][0]]);for(const s of SV[b.l])a.push([s,b.sv?.[s]?1:0,BD[s].n]);return a};
+const canUp=b=>b.l<2&&b.ok&&b.p>=TN[b.l][2]*.97&&needs(b).every(n=>n[1]>.9);
+function upgrade(b){if(!canUp(b))return false;if(!have(UPC[b.l])){toast('Nu ai destule resurse');return false}pay(UPC[b.l]);b.l++;b.born=0;b.p=TN[b.l-1][2]*.8;S.up();dirty=true;return true}
+let svT=0,trading=0;
+function tick(dt){ // dt în secunde de joc
+ const m=dt/60;gt+=dt;let inc=0;capV=60+30*cnt('depozit');
+ svT-=dt;if(svT<=0){svT=1;const ss=B.filter(b=>BD[b.t].ra&&b.ok);for(const b of B)if(b.t=='casa'){b.sv={};for(const s of ss)if(Math.hypot(s.x+1.5-b.x-1,s.z+1.5-b.z-1)<=BD[s.t].ra)b.sv[s.t]=1}}
+ POP=[0,0,0];WK=[0,0,0];const use={};
+ for(const b of B){if(b.t=='casa'){POP[b.l]+=b.p;for(const g in ND[b.l]){const k=b.l+g;use[k]=(use[k]||0)+ND[b.l][g][0]*b.p/TN[b.l][2]*m}}else if(BD[b.t].w&&b.ok&&!b.off)WK[BD[b.t].w[1]]+=BD[b.t].w[0];inc-=(b.off?.3:1)*BD[b.t].up}
+ for(let i=0;i<3;i++){EF[i]=WK[i]?clamp(POP[i]/WK[i],0,1):1;PK[i]=Math.max(PK[i],Math.round(POP[i]))}
+ for(const l of[2,1,0])for(const g in ND[l]){const k=l+g,u=use[k]||0;let f=stock[g]>.01?1:0;if(u){const q=Math.min(u,stock[g]);stock[g]-=q;f=q/u}sup[k]=(sup[k]??0)+(f-(sup[k]??0))*Math.min(1,dt/4)}
+ for(const b of B){if(b.t=='casa'){let s=0,n=0;for(const q of needs(b)){s+=q[1];n++}const M=TN[b.l][2],to=b.ok?M*(.35+.65*s/n):0;b.p+=clamp(to-b.p,-M*.03*dt,M*.06*dt);for(const g in ND[b.l])inc+=ND[b.l][g][1]*sup[b.l+g]*b.p/M;inc+=(b.l+1)*1.500*b.p/M;continue}
+  const d=BD[b.t];if(!d.r)continue;b.why='';if(b.off){b.why='Oprit de tine';b.ef=0;continue}if(!b.ok){b.why='Nu are drum până la port sau depozit';b.ef=0;continue}
+  const e=EF[d.w[1]]*b.k;b.ef=e;if(e<.02){b.why='Nu are lucrători: '+TN[d.w[1]][0].toLowerCase();continue}
+  if(!b.run){if(stock[d.o]>=capV){b.why='Depozitul e plin';b.ef=0;continue}let miss='';for(const g in d.i||{})if(stock[g]<d.i[g])miss=g;if(miss){b.why='Lipsește: '+GN[miss][0].toLowerCase();b.ef=0;continue}for(const g in d.i||{})stock[g]-=d.i[g];b.run=true;b.pr=0}
+  b.pr+=m*d.r*e;if(b.pr>=1){b.run=false;stock[d.o]=Math.min(capV,stock[d.o]+1);if(R()<.6)cart(b)}
+  if(EF[d.w[1]]<.75)b.why='Prea puțini '+TN[d.w[1]][0].toLowerCase()}
+ // comerț: vinde ce trece de 20, cumpără până la 20
+ trading=0;for(const g in mode_){const p=GN[g][1];if(mode_[g]==1&&stock[g]>20){const q=Math.min(8*m,stock[g]-20);stock[g]-=q;inc+=q/m*p;trading=1}else if(mode_[g]==2&&stock[g]<20&&money>50){const q=Math.min(8*m,20-stock[g]);stock[g]+=q;inc-=q/m*p*2.2;trading=1}}
+ money+=inc*m;flow+=(inc-flow)*Math.min(1,dt/3);
+ if(money<-500){money=-500}
+ const o=OB[obj];if(o&&o[2]()>=o[3]){money+=o[4];toast(`Gata: ${o[0]}. Primești ${o[4]} de bani!`);S.quest();obj++}}
+
+/* ---------- Scena ---------- */
+let ren;try{ren=new T3.WebGLRenderer({canvas:$('c'),antialias:devicePixelRatio<2,powerPreference:'high-performance'})}catch(e){$('mt').textContent='Telefonul sau browserul nu poate afișa grafică 3D (WebGL).';throw e}
+ren.shadowMap.enabled=true;ren.shadowMap.type=T3.PCFSoftShadowMap;ren.toneMapping=T3.ACESFilmicToneMapping;ren.toneMappingExposure=.9;
+const scene=new T3.Scene();scene.background=new T3.Color(0x9cc4d4);scene.fog=new T3.Fog(0x9cc4d4,60,150);
+const cam=new T3.PerspectiveCamera(34,1,.5,400);
+const hemi=new T3.HemisphereLight(0xcfe4f5,0x6f6a4c,.9);scene.add(hemi);
+const sun=new T3.DirectionalLight(0xffe2b8,3.4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0008;sun.shadow.normalBias=.035;scene.add(sun,sun.target);
+{ // cer pentru reflexii
+ const s=new T3.Scene(),g=new T3.SphereGeometry(50,24,16),c=[],p=g.attributes.position,k=new T3.Color(),a=new T3.Color(0x5b9bd0),b=new T3.Color(0xe8eef0),d=new T3.Color(0x6b6a52);for(let i=0;i<p.count;i++){const y=p.getY(i)/50;y>0?k.copy(b).lerp(a,Math.pow(y,.5)):k.copy(b).lerp(d,Math.min(1,-y*4));c.push(k.r,k.g,k.b)}g.setAttribute('color',new T3.Float32BufferAttribute(c,3));s.add(new T3.Mesh(g,new T3.MeshBasicMaterial({vertexColors:true,side:T3.BackSide})));const pm=new T3.PMREMGenerator(ren);scene.environment=pm.fromScene(s,.03).texture;pm.dispose()}
+let pr=Math.min(devicePixelRatio||1,1.6),SW=1,SH=1;const fx=$('fx'),g2=fx.getContext('2d');
+function size(){SW=innerWidth;SH=innerHeight;ren.setPixelRatio(pr);ren.setSize(SW,SH,false);fx.width=SW;fx.height=SH;cam.aspect=SW/SH;cam.updateProjectionMatrix()}addEventListener('resize',size);
+const D=new T3.Object3D();
+
+/* texturi desenate din cod: rgb = variație de culoare, a = relief */
+// 0 tencuială 1 cărămidă 2 țiglă 3 lemn 4 pavaj 5 piatră 6 iarbă 7 metal 8 sticlă 9 paie 10 stâncă 11 simplu
+const TS=256,LN=12,USC=[.9,1.7,1.5,1.5,1,1.4,.8,1.1,1,1.6,.55,1];
+const tex=(()=>{const r=rng(99),G=[];for(let i=0;i<4096;i++)G.push(r());const h=(x,y,p,s=0)=>G[((((x%p)+p)%p)*57+(((y%p)+p)%p)*131+s*911)&4095];
+ const nz=(x,y,p,s)=>{const a=Math.floor(x),b=Math.floor(y),f=x-a,g=y-b,u=f*f*(3-2*f),v=g*g*(3-2*g);return(h(a,b,p,s)*(1-u)+h(a+1,b,p,s)*u)*(1-v)+(h(a,b+1,p,s)*(1-u)+h(a+1,b+1,p,s)*u)*v};
+ const fb=(u,v,p,s)=>nz(u*p,v*p,p,s)*.5+nz(u*p*2,v*p*2,p*2,s+1)*.3+nz(u*p*4,v*p*4,p*4,s+2)*.2;
+ const cell=(u,v,p,s)=>{const x=u*p,y=v*p,a=Math.floor(x),b=Math.floor(y);let d1=9,d2=9,id=0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const d=Math.hypot(a+i+.15+h(a+i,b+j,p,s)*.7-x,b+j+.15+h(a+i,b+j,p,s+1)*.7-y);if(d<d1){d2=d1;d1=d;id=h(a+i,b+j,p,s+2)}else if(d<d2)d2=d}return[d2-d1,id]};
+ const ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+ const blk=(u,v,nx,ny,g,s)=>{const y=v*ny,ro=Math.floor(y),x=u*nx+(ro%2)*.5,co=Math.floor(x),fx=x-co,fy=y-ro;const e=Math.min(Math.min(fx,1-fx)*ny/nx*1.0*(nx/ny>1?1:nx/ny*ny/nx),1)*0+Math.min(Math.min(fx,1-fx)/g*(ny/nx),Math.min(fy,1-fy)/g);return[ss(.35,1,e),h(co,ro,nx*1,s)+h(ro,co,ny,s+3)-.5,fx,fy]};
+ const F=[(u,v)=>{const n=fb(u,v,6,1),m=fb(u,v,24,4);const k=.86+n*.2+m*.08;return[k,k*.99,k*.96,.5+m*.3]},
+ (u,v)=>{const b=blk(u,v,6,14,.13,10),n=fb(u,v,20,5),k=.72+b[1]*.45+n*.2;return b[0]<.5?[1.25,1.3,1.300,.25]:[k,k*.95,k*.92,.55+b[0]*.3+n*.15]},
+ (u,v)=>{const y=v*9,ro=Math.floor(y),x=u*9+(ro%2)*.5,co=Math.floor(x),fx=x-co,fy=y-ro,c=1-Math.pow(Math.abs(fx-.5)*2,3),k=(.62+h(co,ro,9,20)*.42+fb(u,v,12,6)*.2)*(.6+.4*ss(0,.3,1-fy)*c+.08);return[k*1.1,k,k*.96,(1-fy)*.6+c*.35]},
+ (u,v)=>{const y=v*7,ro=Math.floor(y),fy=y-ro,e=ss(0,.09,Math.min(fy,1-fy)),g=nz(u*6,v*70,70,30+ro)*.5+nz(u*14,v*140,140,31)*.3,k=(.6+h(ro,3,7,32)*.3+g*.45)*(.45+.55*e);return[k,k*.97,k*.93,e*.6+g*.3]},
+ (u,v)=>{const c=cell(u,v,9,40),e=ss(.03,.28,c[0]),n=fb(u,v,24,8),k=(.62+c[1]*.4+n*.18)*(.5+.5*e);return[k,k*.99,k*.97,e*.8+n*.15]},
+ (u,v)=>{const b=blk(u,v,4,7,.1,50),n=fb(u,v,16,9),k=(.68+b[1]*.3+n*.3)*(.6+.4*b[0]);return[k,k*.99,k*.97,b[0]*.6+n*.3]},
+ (u,v)=>{const n=fb(u,v,5,60),m=nz(u*90,v*40,90,61),q=nz(u*60,v*110,110,62),k=.55+n*.45+m*.22+q*.2;return[k*(.9+n*.2),k,k*.8,m*.5+q*.4]},
+ (u,v)=>{const b=blk(u,v,3,3,.05,70),n=fb(u,v,8,71),k=.78+n*.3-(1-b[0])*.25;return[k*1.03,k,k*.97,b[0]*.4+n*.1]},
+ ()=>[1,1,1,.5],
+ (u,v)=>{const g=nz(u*110,v*9,110,80)*.6+nz(u*50,v*14,50,81)*.4,ro=(v*4)%1,k=(.5+g*.75)*(.7+.3*ss(0,.25,1-ro));return[k,k*.97,k*.88,g*.7+(1-ro)*.3]},
+ (u,v)=>{const c=cell(u,v,5,90),n=fb(u,v,8,91),m=fb(u,v,28,92),k=.55+n*.5+m*.22+ss(0,.1,c[0])*.06;return[k,k*.99,k*.96,n*.6+m*.4]},
+ (u,v)=>{const k=.95+fb(u,v,30,95)*.1;return[k,k,k,.5]}];
+ const d=new Uint8Array(TS*TS*4*LN);let o=0;for(const f of F)for(let y=0;y<TS;y++)for(let x=0;x<TS;x++){const c=f(x/TS,y/TS);d[o++]=clamp(c[0]*127,0,255);d[o++]=clamp(c[1]*127,0,255);d[o++]=clamp(c[2]*127,0,255);d[o++]=clamp(c[3]*255,0,255)}
+ const t=new T3.DataArrayTexture(d,TS,TS,LN);t.format=T3.RGBAFormat;t.wrapS=t.wrapT=T3.RepeatWrapping;t.minFilter=T3.LinearMipmapLinearFilter;t.magFilter=T3.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(4,ren.capabilities.getMaxAnisotropy());t.needsUpdate=true;return t})();
+const U={tA:{value:tex},night:{value:0},tm:{value:0}};
+const BUMP=`vec3 bmp(vec3 vp,vec3 N,float h,float s){vec3 a=dFdx(vp),b=dFdy(vp);vec3 r1=cross(b,N),r2=cross(N,a);float de=dot(a,r1);vec3 g=sign(de)*(dFdx(h)*s*r1+dFdy(h)*s*r2);return normalize(abs(de)*N-g);}
+float cloud(vec2 p){float a=texture(tA,vec3(p*.011+vec2(tm*.0016,0.),6.)).g,b=texture(tA,vec3(p*.019-vec2(0.,tm*.0011),0.)).g;return mix(.72,1.,smoothstep(.38,.50,a*.6+b*.4));}`;
+// material PBR comun; opts: walk = membre animate, wind = frunze
+function pbr(o={},k={}){const m=new T3.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0,...o});m.envMapIntensity=.55;m.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
+ s.vertexShader='attribute float lay;attribute vec2 uv2x;varying float vLay;varying vec2 vT;varying vec3 vW;uniform float tm;'+(k.walk?'attribute float limb;attribute float ph;attribute float cm;':'')+'\n'+s.vertexShader;
+ if(k.walk)s.vertexShader=s.vertexShader.replace('#include <color_vertex>','vColor=color*mix(vec3(1.),instanceColor,cm);')
+  .replace('#include <begin_vertex>',`vec3 transformed=position;{float L=floor(limb),pv=fract(limb)*2.;if(L>0.5){float sg=(L<1.5||L>3.5)?1.:-1.;float an=sin(ph)*sg*(L>2.5?.55:.62);float c=cos(an),q=sin(an);float dy=transformed.y-pv;float dz=transformed.z;${k.horse?'float z0=dz>.36?.50:.22;':'float z0=0.;'}dz-=z0;transformed.y=pv+dy*c-dz*q;transformed.z=z0+dy*q+dz*c;}transformed.y+=abs(cos(ph))*.012;}`);
+ s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`vLay=lay;vT=uv2x;vec4 wq=vec4(transformed,1.);
+ #ifdef USE_INSTANCING
+ wq=instanceMatrix*wq;
+ #endif
+ vW=(modelMatrix*wq).xyz;
+ #include <project_vertex>`);
+ s.fragmentShader='uniform sampler2DArray tA;uniform float night,tm;varying float vLay;varying vec2 vT;varying vec3 vW;\n'+BUMP+'\n'+s.fragmentShader
+ .replace('#include <color_fragment>','#include <color_fragment>\nfloat LY=floor(vLay+.5);vec4 TX=texture(tA,vec3(vT,LY));diffuseColor.rgb*=TX.rgb*2.;diffuseColor.rgb*=mix(1.,smoothstep(.2,1.1,vW.y),.22);')
+ .replace('#include <roughnessmap_fragment>','float roughnessFactor=roughness;if(LY==8.)roughnessFactor=.08;else if(LY==7.)roughnessFactor=.5;else if(LY==2.)roughnessFactor=.72;else if(LY==4.)roughnessFactor=.75;')
+ .replace('#include <normal_fragment_maps>','if(LY!=8.&&LY!=11.)normal=bmp(-vViewPosition,normal,TX.a,LY==10.?.09:.028);')
+ .replace('#include <emissivemap_fragment>','if(LY==8.){vec3 id=floor(vW*vec3(2.3,2.1,2.3));float q=fract(sin(dot(id,vec3(12.9,78.2,37.7)))*43758.5);totalEmissiveRadiance+=vec3(1.,.50,.17)*night*(q>.35?1.15:.06);}')
+ .replace('#include <opaque_fragment>','outgoingLight*=mix(cloud(vW.xz),1.,night);\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'p'+(k.walk?1:0)+(k.horse?1:0);return m}
+const mat=pbr(),manMat=pbr({roughness:.95},{walk:1}),horseMat=pbr({roughness:.8},{walk:1,horse:1});
+
+/* piese și clădiri */
+const LAY={};const setL=(l,...c)=>c.forEach(x=>LAY[x]=l);
+setL(1,0xb55a40,0xb5563d,0xa65a3e,0x8c4836,0xa3583f,0xb7604a,0x8f5b3e,0xd2694a);
+setL(3,0x9a6a42,0xb98253,0x9c7450,0x6b4a32,0x6b4630,0xa07c56,0x5d3827,0x6d3b2a,0xd9ab6a,0xe9c58a,0xc98d55,0x8a5a38,0x4a3430,0xd0a068,0xc08a52,0xa06a40,0x6d4638,0xc99a62,0x5f93a0,0x2f5a4c);
+setL(5,0xa9a49a);setL(10,0x877a72,0x4d4a4c,0xc98058);
+setL(4,0xb9b093,0xcfc8b8,0xb9a884,0xd8c8a4,0xb09a72,0xc2b594,0xbdb4a0,0x8f887c,0xd0c6b2,0xb08a68,0xc7b48e);
+setL(6,0x8fb35c,0x8a7a5c,0x86b257,0xb87048,0xd9a93a,0x8f7566,0x4a4646,0x7a9a4a,0xa9bf78,0x5f9a45,0xf0c750,0xe2b43e,0x8f4f30,0x2f7a3e,0x3e8f4a);
+setL(7,0x8d5a3c,0xb0764e,0xa0694a,0x5e5a58,0xc8d0d2);setL(2,0x4f6675);setL(8,0x35566b,0xffe08a);setL(11,0xfaf3e4,0x3a3134,0xd95b4a,0xf0c24a,0x3f8f97);
+const lit=(x,l)=>{x[0].userData.l=l;return x};
+const bx=(w,h,d,c,x=0,y=0,z=0,ry=0,rx=0,rz=0)=>[new T3.BoxGeometry(w,h,d),c,x,y+h/2,z,rx,ry,rz],cy=(a,b,h,c,x=0,y=0,z=0,n=10)=>[new T3.CylinderGeometry(a,b,h,Math.max(n,8)),c,x,y+h/2,z];
+// acoperiș în două ape: fronton + două plăci cu streașină + coamă
+function gab(w,h,d,c,x=0,y=0,z=0,ry=0){const a=w/2,e=d/2-.07,v=[];[[-a+.09,0,e],[a-.09,0,e],[0,h-.06,e],[a-.09,0,-e],[-a+.09,0,-e],[0,h-.06,-e]].forEach((p,i,P)=>{if(i==0)[0,1,2,3,4,5].forEach(j=>v.push(...P[j]))});const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(v,3));g.computeVertexNormals();
+ const L=Math.hypot(a,h)+.05,an=Math.atan2(h,a),th=.055,lay=c==0xb89455?9:2,rail=0xf3e3c0,s=[];for(const k of[-1,1]){s.push(lit([new T3.BoxGeometry(L,th,d),c,k*(a/2+.012),h/2-.005,0,0,0,-k*an],lay));for(const q of[-1,1])s.push(lit([new T3.BoxGeometry(L,.07,.03),rail,k*(a/2+.012),h/2-.012,q*(d/2+.008),0,0,-k*an],3))}
+ s.push(lit([new T3.CylinderGeometry(.04,.04,d+.02,8),c,0,h+.015,0,Math.PI/2],lay));return{p:[lit([g,gab.w??0xe6d3ab,0,0,0],0),...s],x,y,z,ry}}
+const WD=0x9a6a42,CR=0xf3e3c0,BR=0xb55a40,ST=0xa9a49a,RF=0xa8482f,SL=0x4f6675,DG=0x8a7a5c,GR=0x8fb35c,WIN=0x35566b;
+const win=(xs,y,z,w=.2,h=.28)=>xs.flatMap(x=>[lit(bx(w+.07,h+.07,.035,0xf6efdf,x,y-.035,z),11),bx(w,h,.05,0x35566b,x,y,z+.004),lit(bx(.018,h,.06,0xf6efdf,x,y,z+.006),11),lit(bx(w,.018,.06,0xf6efdf,x,y+h*.6,z+.006),11),lit(bx(w+.12,.035,.09,0xd9cdb4,x,y-.06,z+.02),5)]);
+const chim=(x,z,h,r=.16)=>[cy(r*.78,r,h,BR,x,0,z,14),cy(r*.98,r*.98,.09,0x5e3527,x,h-.16,z,14),cy(r*.92,r*.8,.1,0x5e3527,x,h-.03,z,14),cy(r*1.15,r*1.25,.2,ST,x,0,z,8)];
+const pot=(x,y,z,c=BR)=>[bx(.2,.42,.2,c,x,y,z),lit(bx(.26,.05,.26,0x8a7a6a,x,y+.42,z),5),cy(.045,.055,.13,0xa5563a,x-.05,y+.47,z),cy(.045,.055,.13,0xa5563a,x+.05,y+.47,z)];
+const door=(x,y,z,c=0x6d3b2a,w=.26,h=.46)=>[lit(bx(w+.08,h+.05,.04,0xe9dfca,x,y,z),5),bx(w,h,.06,c,x,y,z+.005),lit(bx(w+.12,.05,.16,0xb9b2a4,x,y-.03,z+.06),5),bx(w*.6,.08,.07,0x35566b,x,y+h-.11,z+.007)];
+const base=(s,c)=>[new T3.BoxGeometry(s-.04,.5,s-.04),c,0,-.17,0];
+const hedge=(x,z,w,d)=>[bx(w,.17,d,0x5f9a45,x,.08,z)];
+const crate=(x,y,z,s=.24,r=.2)=>[bx(s,s,s,0xd0a068,x,y,z,r),bx(s+.02,.03,s+.02,WD,x,y+s*.8,z,r),bx(s+.02,.03,s+.02,WD,x,y+.03,z,r)];
+const barrel=(x,y,z)=>[cy(.085,.085,.24,0xa06a40,x,y,z,10),lit(cy(.1,.1,.03,0x55504a,x,y+.05,z,10),7),lit(cy(.1,.1,.03,0x55504a,x,y+.16,z,10),7),cy(.098,.098,.1,0xa06a40,x,y+.07,z,10)];
+const sheepB=(x,z,r)=>{const s=Math.sin(r),c=Math.cos(r);return[lit([new T3.SphereGeometry(.15,8,6),0xf1e8d6,x,.27,z,0,0,0],6),lit([new T3.SphereGeometry(.13,8,6),0xf1e8d6,x+s*.12,.28,z+c*.12],6),[new T3.SphereGeometry(.065,7,5),0x3a3134,x+s*.28,.33,z+c*.28],...[-1,1].flatMap(k=>[-1,1].map(q=>cy(.018,.018,.16,0x3a3134,x+s*q*.09+c*k*.07,.07,z+c*q*.09-s*k*.07,5)))]};
+const fence=s=>{const a=[],q=s/2-.12;for(const k of[-1,1]){for(const y of[.18,.32])a.push(bx(q*2,.035,.03,WD,0,y,k*q),bx(.03,.035,q*2,WD,k*q,y,0));for(let i=-4;i<5;i++)a.push(bx(.05,.36,.05,WD,i*q/4,.03,k*q),bx(.05,.36,.05,WD,k*q,.03,i*q/4))}return a};
+const cor=(w,d,y,c=0xe9dfca)=>[lit(bx(w,.06,d,c,0,y,-.08),5)];
+const GEO={
+ casa0:[base(2,GR),bx(1.2,.72,1.05,0xefe4cb,0,.05,-.1),lit(bx(1.26,.14,1.11,ST,0,.05,-.1),5),gab(1.5,.72,1.4,0xb89455,0,.75,-.1),...door(0,.08,.43,WD,.24,.44),...win([-.38,.38],.34,.43,.18,.22),bx(.05,.7,.05,WD,-.58,.05,.43),bx(.05,.7,.05,WD,.58,.05,.43),bx(1.2,.05,.05,WD,0,.7,.43),...pot(.35,1.05,-.3,ST),...fence(2).filter((p,i)=>!(p[4]>.5&&Math.abs(p[2])<.3)),bx(.5,.03,.3,0x8a7a5c,-.55,.07,.68),...[0,1,2,3,4,5].map(k=>lit([new T3.IcosahedronGeometry(.055,1),k%2?0x3e8f4a:0x7a9a4a,-.72+k*.07*1.0+(k%3)*.05,.13,.62+(k%2)*.13],6)),...barrel(.72,.07,-.6)],
+ casa1:[base(2,0xb9b093),bx(1.4,1.28,1.2,0xe3c795,0,.05,-.1),lit(bx(1.46,.2,1.26,ST,0,.05,-.1),5),gab(1.35,.72,1.6,RF,0,1.3,-.1,Math.PI/2),...cor(1.46,1.26,.7,0xd9cdb4),...door(0,.1,.51),...win([-.45,.45],.3,.505,.2,.27),...win([-.45,0,.45],.86,.505,.2,.27),...win([-.3,.3],.3,-.705,.2,.27),{p:[bx(.34,.3,.3,0xe3c795,0,0,0),...win([0],.05,.15,.17,.18),gab(.46,.22,.42,RF,0,.3,0)],x:0,y:1.45,z:.24,ry:0},...pot(.45,1.7,-.35),...pot(-.45,1.7,-.3),bx(.44,.08,.12,WD,-.45,.2,.58),lit(bx(.4,.06,.1,0xc8485a,-.45,.27,.58),6),bx(.44,.08,.12,WD,.45,.2,.58),lit(bx(.4,.06,.1,0xe0a040,.45,.27,.58),6),...hedge(-.62,.84,.6,.14),...hedge(.62,.84,.6,.14)],
+ casa2:[base(2,0xcfc8b8),bx(1.62,1.95,1.42,0xa65a3e,0,.05,-.08),lit(bx(1.68,.62,1.48,0xe9dfca,0,.05,-.08),5),...cor(1.72,1.52,.67),...cor(1.72,1.52,1.3),...cor(1.82,1.62,1.95),lit([new T3.CylinderGeometry(.9,1.13,.5,4),SL,0,2.26,-.08,0,Math.PI/4],2),lit(bx(1.22,.05,1.22,0x3e4a52,0,2.5,-.08),7),...door(0,.12,.65,0x2f5a4c,.3,.5),lit(bx(.8,.06,.34,0xe9dfca,0,.72,.8),5),lit(cy(.035,.04,.62,0xe9dfca,-.34,.1,.92,8),5),lit(cy(.035,.04,.62,0xe9dfca,.34,.1,.92,8),5),...win([-.56,.56],.24,.65,.22,.32),...win([-.56,0,.56],.86,.635,.2,.34),...win([-.56,0,.56],1.47,.635,.2,.34),...win([-.5,0,.5],.3,-.79,.2,.3),...win([-.5,0,.5],.9,-.79,.2,.3),...[-.45,.45].map(x=>({p:[lit(bx(.32,.36,.3,0xe9dfca,0,0,0),5),...win([0],.06,.15,.17,.22),lit(bx(.4,.05,.38,SL,0,.36,0),2)],x,y:2.04,z:.5,ry:0})),...[-.3,.3].map(x=>lit(bx(.02,.12,.02,0x222222,x,.78,.95),7)),lit(bx(.8,.02,.02,0x222222,0,.9,.95),7),...pot(.55,2.4,-.4),...pot(-.55,2.4,-.4)],
+ forestier:[base(2,DG),bx(1,.6,.9,WD,-.35,.05,-.35),gab(1.25,.55,1.15,0x5f7f4a,-.35,.65,-.35),...[0,1,2].map(i=>[new T3.CylinderGeometry(.13,.13,1,7),0x8a5a38,.6,.2+(i==2?.22:0),-.3+(i==2?.14:i*.28),0,0,Math.PI/2]),cy(.18,.2,.25,0xc99a62,.5,.05,.55,8),bx(.05,.4,.05,WD,.5,.3,.55,0,.3)],
+ gater:[base(2,DG),bx(1.5,.75,.9,0xb98253,0,.05,-.35),gab(1.05,.5,1.7,0x7d4b34,0,.8,-.35,Math.PI/2),[new T3.CylinderGeometry(.36,.36,.05,16),0xc8d0d2,-.35,.35,.35,Math.PI/2],bx(1.4,.14,.36,0xd9ab6a,.05,.05,.35),...[0,1,2].map(i=>bx(.7,.08,.3,0xe9c58a,.45,.05+i*.09,.72)),...chim(.6,-.6,1.5,.12)],
+ pescar:[bx(1.9,.12,1.9,0x9c7450,0,0,0),...[-.85,.85].flatMap(x=>[-.8,0,.8].map(z=>cy(.07,.07,1.2,0x6b4a32,x,-1.1,z,6))),bx(1,.65,.85,0x5f93a0,-.35,.12,-.4),gab(1.2,.5,1.05,CR,-.35,.77,-.4),bx(.22,.4,.05,WD,-.35,.12,.04),bx(.05,.9,.05,WD,.65,.12,.3),bx(.7,.04,.04,WD,.4,.95,.3),bx(.6,.5,.02,0xc9bb8f,.38,.45,.3),bx(.35,.25,.3,0xc98d55,.6,.12,-.6),bx(.35,.25,.3,0xc98d55,.1,.12,.7)],
+ oi:[base(3,0x86b257),...fence(3),bx(1,.6,.8,0xb5563d,-.75,.05,-.8),gab(1.2,.5,1,0x6e4637,-.75,.65,-.8),...sheepB(.6,.5,.4),...sheepB(-.4,.6,2),...sheepB(.9,-.5,4),...sheepB(.1,1,5.200),...sheepB(.3,-.2,1),...sheepB(-1,.3,3)],
+ croitor:[base(2,0xb9a884),bx(1.4,.9,1.1,0xd9b48a,0,.05,-.15),gab(1.3,.55,1.6,0x3f7b83,0,.95,-.15,Math.PI/2),bx(1.1,.05,.35,0xd95b4a,0,.68,.55),...win([-.4,.4],.3,.42,.32,.3),bx(.26,.45,.05,WD,0,.05,.42),bx(.2,.5,.2,BR,.45,1.2,-.3)],
+ lutarie:[base(2,0xb87048),bx(1.2,.03,1.1,0x8f4f30,.2,.08,.2),bx(.7,.5,.6,WD,-.55,.05,-.6),gab(.85,.4,.75,CR,-.55,.55,-.6),[new T3.ConeGeometry(.45,.5,7),0xc98058,.5,.33,-.5],bx(.05,1,.05,WD,.3,.05,.6),bx(.9,.05,.05,WD,.1,1,.6,0,0,.3)],
+ caramidar:[base(2,0xb08a68),bx(1.3,.7,1,BR,-.1,.05,-.3),gab(1.150,.4,1.5,0x6e4637,-.1,.75,-.3,Math.PI/2),...chim(.68,-.55,2,.2),...[0,1,2].map(i=>bx(.42,.28,.3,0xd2694a,-.6+i*.52,.05,.65)),bx(.35,.35,.05,0x2a1a14,-.1,.05,.21)],
+ grau:[base(3,0xd9a93a),...[...Array(8)].map((_,i)=>bx(2.7,.3,.2,i%2?0xf0c750:0xe2b43e,0,.05,-1.25+i*.33)),bx(.8,.6,.7,0xa65a3e,-.9,.05,-.95),gab(.95,.45,.9,CR,-.9,.65,-.95),bx(.06,.8,.06,WD,.7,.1,.3),bx(.5,.06,.06,WD,.7,.65,.3)],
+ brutar:[base(2,0xc2b594),bx(1.35,.9,1.15,0xf0d9ae,0,.05,-.1),gab(1.55,.65,1.4,0xb7472f,0,.95,-.1),bx(.7,.4,.05,WIN,-.25,.3,.5),bx(.24,.45,.05,WD,.42,.05,.5),bx(.9,.05,.35,0xf0c24a,-.2,.74,.65),bx(.32,.95,.32,BR,.4,.95,-.45)],
+ mina:[base(2,0x8f7566),[new T3.DodecahedronGeometry(.85),0x877a72,-.1,.35,-.45,.3,.5],bx(.8,.75,.3,WD,0,.05,.32),bx(.55,.6,.1,0x18181a,0,.05,.45),bx(.05,.04,.9,ST,-.12,.08,.65),bx(.05,.04,.9,ST,.12,.08,.65),bx(.34,.24,.4,0x6d4638,0,.14,.75),bx(.09,1.7,.09,WD,.62,.05,-.1,0,0,.12),bx(.09,1.7,.09,WD,.9,.05,-.1,0,0,-.12),cy(.24,.24,.08,0x444444,.76,1.6,-.1,10)],
+ otelarie:[base(3,0x8f887c),bx(2.500,1.100,1.300,0x8c4836,0,.05,-.5),gab(1.500,.55,2.700,0x46545c,0,1.150,-.5,Math.PI/2),bx(1.300,.8,.8,0xa3583f,-.5,.05,.6),bx(1.400,.1,.9,0x46545c,-.5,.85,.6),...chim(.75,-1.150,3,.22),...chim(-.1,-1.150,3.300,.22),...chim(-.95,-1.150,3,.22),cy(.35,.42,1.500,0x5e5a58,.85,.05,.65,10),bx(.5,.35,.06,0xff8a2a,-.5,.1,1.010),...win([-.9,-.3,.3,.9],.55,.17,.25,.35)],
+ cafea:[base(3,0x7a9a4a),...[...Array(16)].map((_,i)=>[new T3.IcosahedronGeometry(.24,0),i%3?0x2f7a3e:0x3e8f4a,-1.050+(i%4)*.7,.28,-.4+Math.floor(i/4)*.5]),...[...Array(10)].map((_,i)=>bx(.07,.07,.07,0xd13a2a,-1+(i*.47)%2.100,.42,-.3+(i*.61)%1.600)),bx(1.300,.6,.6,CR,.4,.05,-1.050),gab(.8,.4,1.500,0xb7693f,.4,.65,-1.050,Math.PI/2)],
+ ceas:[base(3,0xbdb4a0),bx(2.300,1.300,1.500,0xb7604a,0,.05,-.3),bx(2.400,.12,1.600,CR,0,1.35,-.3),gab(1.500,.45,2.300,SL,0,1.470,-.3,Math.PI/2),bx(.75,2.500,.75,CR,0,.05,.45),[new T3.ConeGeometry(.62,.8,4),SL,0,2.950,.45,0,Math.PI/4],[new T3.CylinderGeometry(.28,.28,.05,16),0xfff8e6,0,2.150,.84,Math.PI/2],bx(.04,.2,.04,0x222222,0,2.150,.87),bx(.15,.04,.04,0x222222,.05,2.150,.87),...win([-.85,-.55,.55,.85],.25,.46,.2,.4),...win([-.85,-.55,.55,.85],.85,.46,.2,.32),...chim(1,-.8,2.200,.14)],
+ piata:[base(3,0xd8c8a4),cy(.42,.48,.25,ST,0,.05,0,8),cy(.1,.1,.6,ST,0,.25,0,8),cy(.36,.36,.05,0x5cc0d6,0,.27,0,8),...[[-.95,-.9,0xd95b4a],[0,-1.050,0xf0c24a],[.95,-.9,0x3f8f97],[-1,.75,0x3f8f97],[1,.75,0xd95b4a]].flatMap(([x,z,c])=>[bx(.62,.3,.4,WD,x,.05,z),bx(.05,.75,.05,WD,x-.3,.05,z+.22),bx(.05,.75,.05,WD,x+.3,.05,z+.22),bx(.78,.07,.62,c,x,.78,z,0,.18),bx(.5,.1,.25,0xe8a24a,x,.35,z)])],
+ depozit:[base(2,0xb09a72),bx(1.6,.8,1.2,0x8f5b3e,0,.05,-.2),gab(1.45,.6,1.8,0x4b6b72,0,.85,-.2,Math.PI/2),bx(.6,.6,.05,0x5d3827,0,.05,.42),bx(.35,.3,.3,0xd0a068,-.65,.05,.68),bx(.3,.3,.3,0xc08a52,.6,.05,.7),cy(.15,.15,.34,0xa06a40,.25,.05,.75,8)],
+ scoala:[base(3,0xa9bf78),bx(2.200,1,1.200,0xe8c77a,0,.05,-.45),gab(1.450,.6,2.400,0xb7472f,0,1.050,-.45,Math.PI/2),bx(.8,1.500,.5,CR,0,.05,.2),gab(1,.4,.65,0xb7472f,0,1.550,.2),bx(.3,.5,.3,CR,0,1.800,-.1),[new T3.ConeGeometry(.28,.4,4),SL,0,2.480,-.1,0,Math.PI/4],bx(.3,.5,.05,0x2f5a4c,0,.05,.47),...win([-.85,-.55,.55,.85],.4,.16,.2,.35),bx(1.800,.02,.6,0xd8c8a4,0,.09,1)],
+ teatru:[base(3,0xd0c6b2),bx(2.300,1.300,2,0xf0dfc0,0,.05,-.3),bx(2.400,.12,2.100,0xc79a4e,0,1.350,-.3),[new T3.SphereGeometry(.95,12,6,0,TAU,0,Math.PI/2),0x3f8f83,0,1.450,-.4],cy(.1,.14,.4,0xf0c24a,0,2.350,-.4,6),bx(1.800,.16,.6,CR,0,.05,.95),...[-.75,-.25,.25,.75].map(x=>cy(.09,.1,1,0xffffff,x,.2,1.050,8)),gab(2,.45,.65,0xf6ead0,0,1.200,.95),bx(.4,.6,.05,0x8f2f2a,0,.2,.72)],
+ turn:[base(3,0xcfc8b8),...[[-1,-1],[1,-1],[1,1],[-1,1]].flatMap(([a,b])=>[bx(.5,.3,.5,ST,a*1.050,.05,b*1.050),bx(.22,3,.22,0x8d5a3c,a*.78,.3,b*.78,0,-b*.2,a*.2),bx(.17,3,.17,0x8d5a3c,a*.36,3,b*.36,0,-b*.095,a*.095)]),bx(1.950,.16,1.950,0xb0764e,0,1.700,0),bx(1.250,.18,1.250,0xb0764e,0,3.100,0),...[0,1].flatMap(r=>[[.9,.7],[2.300,.52]].flatMap(([y,s])=>[-1,1].flatMap(k=>[1,-1].map(q=>bx(s*2.200,.07,.07,0xa0694a,r?k*s:0,y,r?0:k*s,r*Math.PI/2,0,q*.6))))),...[3.700,4.300,4.900].map((y,i)=>bx(.8-i*.17,.08,.8-i*.17,0xb0764e,0,y,0)),bx(.6,.14,.6,0xb0764e,0,5.900,0),bx(.34,.4,.34,0xf0c24a,0,6.040,0),[new T3.ConeGeometry(.32,.9,6),0x8d5a3c,0,6.850,0],bx(.05,1,.05,0x8d5a3c,0,7.200,0)],
+ port:[bx(3,.14,3,0xa07c56,0,0,0),...[-1.300,0,1.300].flatMap(x=>[0,1.300].map(z=>cy(.1,.1,1.400,0x6b4a32,x,-1.350,z,6))),bx(1.700,.95,1,0xb5563d,-.45,.14,-.85),gab(1.200,.6,1.900,0x3f6b73,-.45,1.090,-.85,Math.PI/2),bx(.5,.65,.05,0x5d3827,-.45,.14,-.33),cy(.28,.36,2,CR,1.050,.14,-.95,10),cy(.36,.36,.3,0xd95b4a,1.050,1.200,-.95,10),cy(.24,.24,.35,0xffe08a,1.050,2.140,-.95,8),[new T3.ConeGeometry(.36,.4,8),0xd95b4a,1.050,2.690,-.95],bx(.1,1.500,.1,WD,.9,.14,.7),bx(.1,.1,1.300,WD,.9,1.550,1.050),bx(.4,.35,.4,0xd0a068,-.9,.14,.5),bx(.35,.35,.35,0xc08a52,-.45,.14,.7),cy(.18,.18,.4,0xa06a40,-1,.14,1.050,8)]};
+GEO.carbuni=GEO.mina.map((p,i)=>i==0?base(2,0x4a4646):i==1?[p[0],0x4d4a4c,...p.slice(2)]:p);
+GEO.piata.push(...crate(-.4,.05,1.1),...crate(.45,.05,-.5,.2,.8),...barrel(.35,.05,1.2),...barrel(-.3,.05,-1.25));GEO.depozit.push(...crate(-.4,.05,.72,.22,.5),...barrel(.8,.05,.45));GEO.port.push(...crate(-1.2,.14,.55,.26),...crate(-.75,.14,1.1,.24,.7),...barrel(.35,.14,.4),...barrel(.5,.14,.55),...barrel(.4,.14,1.15));
+const CH={gater:[[.6,1.5,-.6]],caramidar:[[.68,2,-.55]],otelarie:[[.75,3,-1.15],[-.1,3.3,-1.15],[-.95,3,-1.15]],ceas:[[1,2.2,-.8]],brutar:[[.4,1.9,-.45]],casa0:[[.35,1.6,-.3]],casa1:[[.45,2.25,-.35]],casa2:[[.55,2.95,-.4]]};
+const Y0=.4;
+// lipește piesele într-o geometrie cu uv, strat de textură și (la oameni) membre
+function mk(parts,walk){const P=[],C=[],Q=[],UV=[],LY=[],LB=[],CM=[],c=new T3.Color(),n1=new T3.Vector3(),up=new T3.Vector3(0,1,0),t=new T3.Vector3(),b=new T3.Vector3(),v=new T3.Vector3(),one=new T3.Vector3(1,1,1);
+ const go=(ps,M)=>{for(const it of ps){if(it.p){go(it.p,new T3.Matrix4().compose(new T3.Vector3(it.x,it.y,it.z),new T3.Quaternion().setFromEuler(new T3.Euler(0,it.ry||0,0)),one).premultiply(M));continue}
+  const [g0,col,x=0,y=0,z=0,rx=0,ry=0,rz=0]=it,g=g0.index?g0.toNonIndexed():g0.clone(),m=new T3.Matrix4().compose(new T3.Vector3(x,y,z),new T3.Quaternion().setFromEuler(new T3.Euler(rx,ry,rz,'YXZ')),one).premultiply(M);g.applyMatrix4(m);
+  const p=g.attributes.position.array,n=g.attributes.normal.array,l=g0.userData.l??LAY[col]??0,us=USC[l];c.set(col);const gr=(c.r+c.g+c.b)/3;if(!walk){c.lerp(new T3.Color(gr,gr,gr),.22);if(l==1||l==2||l==6)c.multiplyScalar(.8)}
+  for(let i=0;i<p.length;i+=9){n1.set(n[i]+n[i+3]+n[i+6],n[i+1]+n[i+4]+n[i+7],n[i+2]+n[i+5]+n[i+8]).normalize();if(Math.abs(n1.y)>.93){t.set(1,0,0);b.set(0,0,1)}else{t.crossVectors(up,n1).normalize();b.crossVectors(n1,t)}
+   for(let k=0;k<9;k+=3){v.set(p[i+k],p[i+k+1],p[i+k+2]);P.push(v.x,v.y,v.z);Q.push(n[i+k],n[i+k+1],n[i+k+2]);C.push(c.r,c.g,c.b);UV.push(v.dot(t)*us,v.dot(b)*us);LY.push(l);if(walk){LB.push(g0.userData.b||0);CM.push(g0.userData.c||0)}}}}};
+ go(parts,new T3.Matrix4());const g=new T3.BufferGeometry(),A=(n,a,s)=>g.setAttribute(n,new T3.Float32BufferAttribute(a,s));A('position',P,3);A('normal',Q,3);A('color',C,3);A('uv2x',UV,2);A('lay',LY,1);if(walk){A('limb',LB,1);A('cm',CM,1)}return g}
+const IM=(g,n,m=mat,sh=true)=>{const i=new T3.InstancedMesh(g,m,n);i.count=0;i.castShadow=sh;i.receiveShadow=true;i.frustumCulled=false;i.setColorAt(0,new T3.Color(1,1,1));i.instanceColor.array.fill(1);scene.add(i);return i};
+const GM={},GG={};for(const k in GEO){GG[k]=mk(GEO[k]);GM[k]=IM(GG[k],k.startsWith('casa')?320:k=='turn'||k=='port'?4:80)}
+/* străzi: pavaj, borduri, felinare */
+const roadM=IM(mk([[new T3.BoxGeometry(1,.5,1),0xc7b48e,0,-.215,0]]),1800,mat,false),kerbM=IM(mk([lit(bx(1,.09,.21,0xd2c9b6,0,0,.395),5),lit(bx(1,.075,.03,0x9b958a,0,0,.275),5)]),5000,mat,false);
+const lampM=IM(mk([lit(cy(.035,.05,.1,0x2b3230,0,0,0,8),7),lit(cy(.014,.02,.72,0x2b3230,0,.08,0,8),7),lit(bx(.16,.014,.014,0x2b3230,0,.7,0),7),lit([new T3.CylinderGeometry(.055,.035,.12,6),0xffe8b0,0,.86,0],8),lit([new T3.ConeGeometry(.075,.07,6),0x2b3230,0,.955,0],7)]),420);
+const rad=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(.35,'#ffffff66');q.addColorStop(1,'#fff0');g.fillStyle=q;g.fillRect(0,0,64,64);return new T3.CanvasTexture(c)})();
+const glowM=IM(new T3.PlaneGeometry(3.4,3.4).rotateX(-Math.PI/2),420,new T3.MeshBasicMaterial({map:rad,color:0xffa04a,transparent:true,opacity:0,blending:T3.AdditiveBlending,depthWrite:false}),false);glowM.receiveShadow=false;
+/* copaci și iarbă din cartonașe cu frunze */
+const leafTex=(kind)=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),r=rng(kind*77+3);if(kind==0)for(let i=0;i<230;i++){const a=r()*TAU,d=Math.sqrt(r())*104,x=128+Math.cos(a)*d,y=128+Math.sin(a)*d,l=30+r()*34+(1-y/256)*20;g.save();g.translate(x,y);g.rotate(r()*TAU);g.fillStyle=`hsl(${78+r()*28} ${30+r()*18}% ${l}%)`;g.beginPath();g.ellipse(0,0,15,7.5,0,0,TAU);g.fill();g.restore()}
+ else if(kind==1){g.lineCap='round';g.strokeStyle='#4b3a28';g.lineWidth=7;g.beginPath();g.moveTo(128,250);g.lineTo(128,10);g.stroke();for(let i=0;i<620;i++){const y=250-r()*240,w=(y/256)*112+10,s=r()<.5?-1:1,q=r()*w;g.strokeStyle=`hsl(${118+r()*35} ${22+r()*16}% ${20+r()*26}%)`;g.lineWidth=4+r()*2;g.beginPath();g.moveTo(128+s*q*.7,y-q*.05);g.lineTo(128+s*(q+12),y+14-r()*16);g.stroke()}}
+ else for(let i=0;i<120;i++){const x=16+r()*224,h=60+r()*180,b=(r()-.5)*70;const q=g.createLinearGradient(0,256,0,256-h);q.addColorStop(0,'#66793e');q.addColorStop(1,`hsl(${68+r()*16} 34% ${40+r()*12}%)`);g.fillStyle=q;g.beginPath();g.moveTo(x-3,256);g.quadraticCurveTo(x+b*.2,256-h*.6,x+b,256-h);g.quadraticCurveTo(x+b*.2+4,256-h*.5,x+3,256);g.fill()}
+ const t=new T3.CanvasTexture(c);t.colorSpace=T3.SRGBColorSpace;t.anisotropy=4;return t};
+const leafMat=(k,sway)=>{const m=new T3.MeshLambertMaterial({map:leafTex(k),alphaTest:.38,side:T3.DoubleSide,vertexColors:true});m.onBeforeCompile=s=>{s.uniforms.tm=U.tm;s.uniforms.tA=U.tA;s.uniforms.night=U.night;s.vertexShader='uniform float tm;varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>',`vec3 transformed=position;vec3 o=instanceMatrix[3].xyz;float w=${sway.toFixed(3)}*position.y;transformed.x+=sin(tm*1.6+o.x*1.3+o.z+position.y*2.)*w;transformed.z+=cos(tm*1.2+o.z*1.1+position.x*3.)*w*.7;vW=(instanceMatrix*vec4(position,1.)).xyz;`);
+  s.fragmentShader='uniform sampler2DArray tA;uniform float tm,night;varying vec3 vW;'+BUMP+'\n'+s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('#include <opaque_fragment>','outgoingLight*=mix(cloud(vW.xz),1.,night);\n#include <opaque_fragment>')};m.customProgramCacheKey=()=>'leaf'+sway;return m};
+function cards(list,cy0,flatUp){const P=[],N_=[],UV=[],C=[],I=[],e=new T3.Euler(),v=new T3.Vector3();list.forEach(([x,y,z,w,h,rx,ry,rz,k=1,o=0],i)=>{e.set(rx,ry,rz,'YXZ');for(const [a,b,u,q] of[[-1,-1,0,0],[1,-1,1,0],[1,1,1,1],[-1,1,0,1]]){v.set(a*w/2,b*h/2+o*h/2,0).applyEuler(e);v.x+=x;v.y+=y;v.z+=z;P.push(v.x,v.y,v.z);const n=flatUp?[0,1,0]:[v.x,(v.y-cy0)*.9+.25,v.z],l=Math.hypot(...n)||1;N_.push(n[0]/l,n[1]/l,n[2]/l);UV.push(u,q);C.push(k,k,k)}const j=i*4;I.push(j,j+1,j+2,j,j+2,j+3)});const g=new T3.BufferGeometry(),A=(n,a,s)=>g.setAttribute(n,new T3.Float32BufferAttribute(a,s));A('position',P,3);A('normal',N_,3);A('uv',UV,2);A('color',C,3);g.setIndex(I);return g}
+const barkC=0x6a5442;setL(3,barkC);
+const oakL=(()=>{const r=rng(5),L=[];for(let i=0;i<30;i++){const y=1-i/30*1.75,a=i*2.4,q=Math.sqrt(Math.max(0,1-y*y));const R1=.36+r()*.14;L.push([Math.cos(a)*q*R1,1.05+y*.36,Math.sin(a)*q*R1,.62+r()*.16,.62+r()*.16,(r()-.5)*1.4,r()*TAU,r()*TAU,.72+.34*(y+.75)/1.75])}return cards(L,.95)})();
+const pineL=(()=>{const L=[];for(let k=0;k<6;k++){const t=k/6,y=.42+t*1.15,l=.66*(1-t*.72);for(let i=0;i<7;i++){const a=i/7*TAU+k*.6;L.push([Math.sin(a)*.02,y,Math.cos(a)*.02,l*.8,l,1.95-t*.45,a,0,.68+t*.4,1])}}for(let i=0;i<3;i++)L.push([0,1.42,0,.26,.5,0,i*1.05,0,1.05,1]);return cards(L,.5)})();
+const tuftG=cards([[0,0,0,.3,.13,0,0,0,1,1],[0,0,0,.3,.13,0,1.05,0,1,1],[0,0,0,.3,.13,0,2.1,0,1,1]],0,true);
+const treeT=IM(mk([cy(.035,.075,.75,barkC,0,-.02,0,8),[new T3.CylinderGeometry(.018,.03,.4,6),barkC,.1,.78,0,0,0,-.7],[new T3.CylinderGeometry(.018,.03,.4,6),barkC,-.09,.82,.05,.3,0,.6]]),1300),treeL=IM(oakL,1300,leafMat(0,.014)),pineT=IM(mk([cy(.02,.06,1.3,barkC,0,-.02,0,8)]),1300),pineLM=IM(pineL,1300,leafMat(1,.012)),tuftM=IM(tuftG,5200,leafMat(2,.12),false);
+/* oameni: picioare și brațe care se mișcă */
+const L_=(b,pv,c,x)=>{x[0].userData.b=b?b+pv/2:0;x[0].userData.c=c;x[0].userData.l=11;return x};
+const SK=0xd9a27c,sphr=(r,c,x,y,z,sx=1)=>[new T3.SphereGeometry(r,10,8).scale(sx,1,sx),c,x,y,z];
+const legs=(c,w=.03)=>[1,2].flatMap(b=>{const x=b==1?w:-w;return[L_(b,.2,0,[new T3.CylinderGeometry(.026,.02,.19,7),c,x,.11,0]),L_(b,.2,0,bx(.036,.022,.07,0x1d1714,x,0,.012))]});
+const arms=(y=.33,w=.066)=>[3,4].flatMap(b=>{const x=b==3?w:-w;return[L_(b,y,1,[new T3.CylinderGeometry(.02,.016,.14,7),0xffffff,x,y-.065,0]),L_(b,y,0,sphr(.017,SK,x,y-.145,0))]});
+const head=(y=.395,hair=0x3a271c)=>[L_(0,0,0,sphr(.034,SK,0,y,.002,.92)),L_(0,0,0,sphr(.036,hair,0,y+.008,-.008,.95)),L_(0,0,0,cy(.014,.016,.04,SK,0,y-.05,0,7))];
+const PEO=[
+ [...legs(0x2f2c30),L_(0,0,1,[new T3.CylinderGeometry(.056,.046,.16,10).scale(1,1,.72),0xffffff,0,.27,0]),L_(0,0,1,[new T3.CylinderGeometry(.047,.066,.1,10,1,true).scale(1,1,.75),0xffffff,0,.17,0]),L_(0,0,0,bx(.03,.09,.01,0xf4efe6,0,.25,.036)),...arms(),...head(),L_(0,0,0,cy(.052,.052,.007,0x17161a,0,.415,0,14)),L_(0,0,0,cy(.034,.031,.065,0x17161a,0,.42,0,14))],
+ [...legs(0x3a2a22),L_(0,0,1,[new T3.CylinderGeometry(.036,.108,.21,14),0xffffff,0,.122,0]),L_(0,0,1,[new T3.CylinderGeometry(.05,.034,.12,10).scale(1,1,.75),0xffffff,0,.28,0]),L_(0,0,0,cy(.038,.038,.014,0x2b2024,0,.222,0,10)),...arms(.325,.058),...head(.385,0x5a3a22),L_(0,0,0,sphr(.022,0x5a3a22,0,.41,-.034)),L_(0,0,0,cy(.062,.066,.008,0xd8c39a,0,.408,.006,14)),L_(0,0,1,cy(.032,.036,.028,0xffffff,0,.414,.004,12))],
+ [...legs(0x5b4a36),L_(0,0,0,[new T3.CylinderGeometry(.056,.05,.17,10).scale(1,1,.74),0xd9ccb2,0,.27,0]),L_(0,0,1,[new T3.CylinderGeometry(.059,.053,.13,10,1,true).scale(1,1,.76),0xffffff,0,.265,0]),...arms(),...head(.395,0x4a3020),L_(0,0,0,cy(.036,.04,.022,0x5e564a,0,.412,-.002,12)),L_(0,0,0,bx(.05,.007,.035,0x5e564a,0,.41,.036)),L_(4,.33,0,[new T3.BoxGeometry(.05,.06,.09),0x7a4c2c,-.066,.155,0])]];
+const PM=PEO.map(p=>{const m=IM(mk(p,true),90,manMat);m.ph=new T3.InstancedBufferAttribute(new Float32Array(90),1);m.geometry.setAttribute('ph',m.ph);return m});
+const HC=0x6b4630,hl=(b,x,z)=>L_(b,.2,0,[new T3.CylinderGeometry(.026,.015,.21,7),0x5a3a28,x,.105,z]);const wh=(x,z,r=.11)=>[L_(0,0,0,[new T3.TorusGeometry(r,.013,6,18),0x4a3222,x,r,z,0,Math.PI/2]),...[0,1,2].map(i=>L_(0,0,0,[new T3.BoxGeometry(.012,r*1.9,.016),0x6b4a30,x,r,z,i*1.05]))];
+const wo=x=>{x[0].userData.l=3;return x};
+const cartM=IM(mk([L_(0,0,1,[new T3.SphereGeometry(.1,12,9).scale(.8,.92,1.95),0xffffff,0,.265,.36]),L_(0,0,1,[new T3.CylinderGeometry(.038,.066,.2,8),0xffffff,0,.38,.55,.65]),L_(0,0,1,[new T3.SphereGeometry(.045,8,7).scale(.8,.85,1.6),0xffffff,0,.45,.65,.5]),L_(0,0,0,[new T3.BoxGeometry(.018,.17,.03),0x20160f,0,.41,.5,.65]),L_(0,0,0,[new T3.CylinderGeometry(.012,.024,.2,6),0x20160f,0,.25,.155,-.25]),hl(1,.05,.5),hl(2,-.05,.5),hl(2,.05,.22),hl(1,-.05,.22),...[-.095,.095].map(x=>wo(bx(.014,.014,.62,WD,x,.24,.27))),wo(bx(.26,.03,.52,WD,0,.17,-.22)),...[-.13,.13].map(x=>wo(bx(.02,.1,.52,WD,x,.19,-.22))),wo(bx(.26,.1,.02,WD,0,.19,-.47)),...wh(.16,-.08),...wh(-.16,-.08),...wh(.16,-.38),...wh(-.16,-.38),wo(bx(.12,.12,.14,0xd0a068,.05,.2,-.36)),wo(bx(.11,.1,.13,0xc08a52,-.06,.2,-.33)),wo(cy(.05,.05,.13,0xa06a40,.05,.2,-.2,10)),L_(0,0,0,bx(.1,.13,.07,0x4a5a68,0,.29,-.05)),L_(0,0,0,sphr(.033,SK,0,.46,-.05)),L_(0,0,0,cy(.055,.055,.01,0xb79a62,0,.475,-.05,12)),L_(0,0,0,cy(.03,.034,.03,0xb79a62,0,.48,-.05,10))],true),70,horseMat);cartM.ph=new T3.InstancedBufferAttribute(new Float32Array(70),1);cartM.geometry.setAttribute('ph',cartM.ph);
+const smM=IM(new T3.PlaneGeometry(1,1),260,new T3.MeshLambertMaterial({map:rad,color:0xcfc9c2,transparent:true,opacity:.34,depthWrite:false}),false);smM.receiveShadow=false;smM.renderOrder=4;
+
+/* teren neted + mare cu valuri, reflexii și spumă */
+let land,dt2;const landMat=new T3.MeshStandardMaterial({vertexColors:true,roughness:.95});landMat.envMapIntensity=.45;
+landMat.onBeforeCompile=s=>{Object.assign(s.uniforms,U);s.vertexShader='attribute float sp;varying float vS;varying vec3 vW,vG;\n'+s.vertexShader.replace('#include <begin_vertex>','vec3 transformed=position;vS=sp;vW=position;vG=normal;');
+ s.fragmentShader='uniform sampler2DArray tA;uniform float tm,night;varying float vS;varying vec3 vW,vG;\n'+BUMP+'\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ vec4 g1=texture(tA,vec3(vW.xz*.55,6.)),g3=texture(tA,vec3(vW.xz*.083+.3,6.)),rk=texture(tA,vec3(vec2(vW.x*.8+vW.z*.6,vW.y*1.1)*.34,10.)),rk2=texture(tA,vec3(vW.xz*.16,10.));
+ float st=smoothstep(.16,.42,1.-normalize(vG).y);vec3 gt=mix(g1.rgb*2.,vec3(1.)*mix(.9,1.1,g1.r),vS)*mix(.72,1.3,g3.g);diffuseColor.rgb*=mix(gt,rk.rgb*rk2.g*4.2,st);
+ float wet=smoothstep(.16,-.04,vW.y);diffuseColor.rgb*=mix(1.,.55,wet);float BH=mix(g1.a*.6,rk.a+rk2.a,st);`)
+ .replace('#include <normal_fragment_maps>','normal=bmp(-vViewPosition,normal,BH,mix(.05,.22,st));').replace('#include <opaque_fragment>','outgoingLight*=mix(cloud(vW.xz),1.,night);\n#include <opaque_fragment>')};
+const seaU={...U,dt:{value:null},sd:{value:new T3.Vector3(0,1,0)},sc:{value:new T3.Color()},sk:{value:new T3.Color()},fc:{value:new T3.Color()},ff:{value:new T3.Vector2(60,150)}};
+const sea=new T3.Mesh(new T3.PlaneGeometry(420,360).rotateX(-Math.PI/2),new T3.ShaderMaterial({uniforms:seaU,transparent:true,vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:`precision highp sampler2DArray;\nuniform sampler2DArray tA;uniform sampler2D dt;uniform float tm,night;uniform vec3 sd,sc,sk,fc;uniform vec2 ff;varying vec3 vW;
+ float hh(vec2 p){return texture(tA,vec3(p*.10+vec2(tm*.012,tm*.007),0.)).r*1.3+texture(tA,vec3(p*.23-vec2(tm*.013,-tm*.017),0.)).r*.7+(sin(p.x*.9+p.y*.5+tm*1.1)+sin(p.y*1.3-p.x*.4+tm*1.4))*.02;}
+ void main(){vec2 p=vW.xz;float L=texture(dt,p/vec2(${W}.,${H}.)).r;float d=clamp((.5-L)*2.,0.,1.);float e=.12,a=hh(p);vec3 N=normalize(vec3(-(hh(p+vec2(e,0.))-a)*4.2,1.,-(hh(p+vec2(0.,e))-a)*4.2));vec3 V=normalize(cameraPosition-vW);
+ vec3 body=mix(vec3(.11,.40,.37),vec3(.012,.085,.125),smoothstep(.0,.85,d));body*=mix(1.,.16,night);float f=.025+.975*pow(1.-max(dot(N,V),0.),5.);vec3 R=reflect(-V,N);vec3 col=mix(body*(.75+.5*N.x+.4),mix(sk,sk*1.35,R.y),f+.05);
+ float s=pow(max(dot(N,normalize(sd+V)),0.),260.);col+=sc*s*1.4;float n=texture(tA,vec3(p*.35+tm*.01,6.)).g;float band=sin(d*34.-tm*1.3+n*5.);float fo=smoothstep(.30,.02,d)*smoothstep(.55,.95,band*.5+n*.95)+smoothstep(.07,.0,d)*.55*n*1.8;fo=clamp(fo,0.,1.)*mix(1.,.3,night);col=mix(col,vec3(.86,.9,.88),fo*.8);
+ float al=max(mix(.42,.985,smoothstep(.0,.5,d)),fo);float dist=length(cameraPosition-vW);col=mix(col,fc,smoothstep(ff.x,ff.y,dist));gl_FragColor=vec4(col,al);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`}));sea.position.set(W/2,-.02,H/2);sea.renderOrder=1;scene.add(sea);
+{const f=new T3.Mesh(new T3.PlaneGeometry(420,360).rotateX(-Math.PI/2),new T3.MeshBasicMaterial({color:0x0d3540}));f.position.set(W/2,-1.9,H/2);scene.add(f)}
+function terrain(){if(land){scene.remove(land);land.geometry.dispose()}const r=rng(seed+5),G=[];for(let i=0;i<2048;i++)G.push(r());
+ const vn=(x,y)=>{const a=Math.floor(x),b=Math.floor(y),f=x-a,g=y-b,h=(i,j)=>G[(i*73+j*151)&2047],u=f*f*(3-2*f),v=g*g*(3-2*g);return(h(a,b)*(1-u)+h(a+1,b)*u)*(1-v)+(h(a,b+1)*(1-u)+h(a+1,b+1)*u)*v};
+ const tl=(x,z)=>inn(x,z)?ty[ix(x,z)]:0,B1=new Float32Array(N),MD=new Float32Array(N);
+ for(let z=0;z<H;z++)for(let x=0;x<W;x++){let s=0;for(let j=-1;j<2;j++)for(let i=-1;i<2;i++)if(tl(x+i,z+j))s+=(2-Math.abs(i))*(2-Math.abs(j));B1[ix(x,z)]=s/16;if(tl(x,z)==3){let d=9;for(let j=-6;j<7;j++)for(let i=-6;i<7;i++)if(tl(x+i,z+j)!=3)d=Math.min(d,Math.hypot(i,j));MD[ix(x,z)]=d}}
+ const bl=(A,x,z)=>{x-=.5;z-=.5;const a=Math.floor(x),b=Math.floor(z),f=x-a,g=z-b,q=(i,j)=>inn(i,j)?A[ix(i,j)]:0;return(q(a,b)*(1-f)+q(a+1,b)*f)*(1-g)+(q(a,b+1)*(1-f)+q(a+1,b+1)*f)*g};
+ const LL=(x,z)=>bl(B1,x+(vn(x*1.1,z*1.1)-.5)*.5,z+(vn(x*1.1+40,z*1.1)-.5)*.5);
+ {const K=4,w=W*K,h=H*K,d=new Uint8Array(w*h);for(let z=0;z<h;z++)for(let x=0;x<w;x++){let v=LL((x+.5)/K,(z+.5)/K);if(v<.5){let q=0,n=0;for(const R1 of[1.5,3,5])for(let k=0;k<6;k++){q+=bl(B1,(x+.5)/K+Math.cos(k*1.05+R1)*R1,(z+.5)/K+Math.sin(k*1.05+R1)*R1);n++}v=.5*Math.min(1,v*.9+q/n*1.1)}d[z*w+x]=v*255}if(dt2)dt2.dispose();dt2=new T3.DataTexture(d,w,h,T3.RedFormat);dt2.minFilter=dt2.magFilter=T3.LinearFilter;dt2.unpackAlignment=1;dt2.needsUpdate=true;seaU.dt.value=dt2}
+ const K=3,nx=W*K+1,nz=H*K+1,P=new Float32Array(nx*nz*3),C=new Float32Array(nx*nz*3),SP=new Float32Array(nx*nz),I=[],c=new T3.Color(),c2=new T3.Color(),keep=new Uint8Array(nx*nz);
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=i/K,z=j/K,o=j*nx+i,L=LL(x,z);let h=L<.5?-Math.pow((.5-L)*2,.8)*1.7:Math.min(1,(L-.5)/.2)*(2-Math.min(1,(L-.5)/.2))*Y0;
+  const md=Math.max(0,bl(MD,x+(vn(x*.8,z*.8+9)-.5)*.7,z+(vn(x*.8+30,z*.8)-.5)*.7)-.5);if(md>0){const rg=1-Math.abs(vn(x*.75+7,z*.75)*2-1),r2=1-Math.abs(vn(x*1.7,z*1.7+5)*2-1);h+=Math.pow(md,1.12)*(.62+.72*rg)+Math.min(1,md)*(r2*.75+vn(x*3.1,z*3.1)*.4)}
+  P[o*3]=x;P[o*3+1]=h;P[o*3+2]=z;keep[o]=L>.0||bl(B1,x+2,z)+bl(B1,x-2,z)+bl(B1,x,z+2)+bl(B1,x,z-2)>0;
+  const wx=x+(vn(x*2.3,z*2.3+3)-.5)*.6,wz=z+(vn(x*2.3+11,z*2.3)-.5)*.6,ti=inn(Math.floor(wx),Math.floor(wz))?ix(Math.floor(wx),Math.floor(wz)):0,dp=dep[ti];
+  c.set(x>40?0x8a8d4c:0x6f8a45).lerp(c2.set(x>40?0x9c8f58:0x8b9150),vn(x*.35,z*.35+20)*.8);if(dp)c.set([0,0x9c5534,0x7d5a49,0x2f2c2b][dp]);let sa=clamp((.96-L)/.2,0,1);if(dp)sa=0;c.lerp(c2.set(0xdcc79a),sa);if(L<.5)c.lerp(c2.set(0x9c9168),Math.min(1,(.5-L)*3));
+  if(md>.25)c.lerp(c2.set(0x9a9288),clamp((md-.25)*1.6,0,1));if(h>4.6)c.lerp(c2.set(0xf2f4f6),clamp((h-4.6)*.9,0,1));SP[o]=dp?.5:sa;C[o*3]=c.r;C[o*3+1]=c.g;C[o*3+2]=c.b}
+ for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i;if(keep[a]||keep[a+1]||keep[a+nx]||keep[a+nx+1])I.push(a,a+nx,a+nx+1,a,a+nx+1,a+1)}
+ const g=new T3.BufferGeometry();g.setAttribute('position',new T3.BufferAttribute(P,3));g.setAttribute('color',new T3.BufferAttribute(C,3));g.setAttribute('sp',new T3.BufferAttribute(SP,1));g.setIndex(I);g.computeVertexNormals();land=new T3.Mesh(g,landMat);land.receiveShadow=land.castShadow=true;scene.add(land)}
+
+/* vapoare */
+const hull=(w,h,l,c)=>{const g=new T3.BoxGeometry(w,h,l,6,4,16),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=clamp(p.getY(i)/h+.5,0,1),z=clamp(p.getZ(i)/l*2,-1,1);const f=z>0?1-Math.pow(z,2.6)*.97:1-Math.pow(-z,4)*.38,k=.42+.58*Math.pow(y,.6);p.setX(i,x*f*k);p.setY(i,(y-.5)*h+Math.pow(Math.abs(z),2.4)*h*.32*y);p.setZ(i,p.getZ(i)+(z>0?y*z*l*.05:0))}g.computeVertexNormals();return lit([g,c,0,0,0],3)};
+const sail=(w,h,x,y,z,c=0xece2cb)=>{const g=new T3.PlaneGeometry(w,h,8,6),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)/w*2,v=p.getY(i)/h*2;p.setZ(i,(1-u*u)*(1-v*v*.7)*w*.22)}g.computeVertexNormals();const b=g.toNonIndexed(),q=b.attributes.position.array,n=b.attributes.normal.array;for(let i=0;i<q.length;i+=9)for(let k=0;k<3;k++){[q[i+k],q[i+3+k]]=[q[i+3+k],q[i+k]];[n[i+k],n[i+3+k]]=[-n[i+3+k],-n[i+k]];n[i+6+k]*=-1}return[lit([g,c,x,y,z],9),lit([b,c,x,y,z-.006],9)]};
+const mast=(z,h)=>[cy(.018,.032,h,0x6b4a32,0,.2,z,8)],yard=(w,y,z)=>bx(w,.022,.022,0x6b4a32,0,y,z);
+const shipG=mk([hull(.95,.62,3.3,0x33292a),hull(.97,.1,3.34,0xb08a5a),{p:[bx(.62,.03,2.3,0xb98253,0,0,0)],x:0,y:.27,z:-.1},{p:[bx(.5,.34,.75,0xf3e3c0,0,0,0),...win([-.13,.13],.1,.375,.12,.13),lit(bx(.58,.04,.84,0x6d3b2a,0,.34,0),3)],x:0,y:.3,z:-.85},lit(cy(.11,.12,.85,0x2a2a2c,0,.3,-.2,16),7),lit(cy(.122,.122,.14,0xa93b28,0,.85,-.2,16),11),...mast(.75,2.3),...mast(-1.35,1.7),yard(1.25,1.05,.78),yard(1,1.95,.78),...sail(1.15,.86,0,1.5,.8),yard(.8,1.65,-1.33),yard(1,1,-1.33),...sail(.85,.62,0,1.33,-1.31),bx(.03,.03,.9,0x6b4a32,0,.42,1.85,0,-.22),...crate(.15,.29,.3,.2),...crate(-.15,.29,.42,.18),...barrel(.05,.29,1.1)]),boatG=mk([hull(.36,.2,1.05,0x7a4a34),bx(.26,.02,.12,0xb98253,0,.05,-.15),cy(.012,.016,.95,0x6b4a32,0,.02,.12,7),...sail(.42,.6,0,.62,.14),lit([new T3.CylinderGeometry(.04,.045,.13,8),0x3f5f56,0,.13,-.25],11),[new T3.SphereGeometry(.034,8,7),0xd9a27c,0,.235,-.25],cy(.055,.055,.012,0xb79a62,0,.255,-.25,10)]);
+const mS=g=>{const m=new T3.Mesh(g,mat);m.castShadow=true;m.visible=false;scene.add(m);return m};
+const trader=mS(shipG),ferry=mS(shipG),boats=[...Array(10)].map(()=>mS(boatG));
+trader.scale.setScalar(1.25);let trT=0,feT=0;
+/* selecție */
+const gMat=new T3.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.75}),ghost=new T3.Mesh(GG.casa0,gMat);ghost.visible=false;scene.add(ghost);
+const pad=new T3.Mesh(new T3.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T3.MeshBasicMaterial({color:0x7dff7a,transparent:true,opacity:.45,depthTest:false}));pad.visible=false;pad.renderOrder=5;scene.add(pad);
+const circ=new T3.Mesh(new T3.RingGeometry(.975,1,64).rotateX(-Math.PI/2),new T3.MeshBasicMaterial({color:0xfff3c0,transparent:true,opacity:.9,depthTest:false}));circ.visible=false;circ.renderOrder=5;scene.add(circ);
+
+/* mișcare pe drumuri */
+let movers=[],smoke=[];
+function path(b){const from=new Map(),q=[];for(const [x,z] of rim(b.t,b.x,b.z)){const i=ix(x,z);if(net[i]&&!from.has(i)){from.set(i,-1);q.push(i)}}const goal=new Set();for(const p of B)if(p.t=='port'||p.t=='depozit')for(const [x,z] of rim(p.t,p.x,p.z))goal.add(ix(x,z));
+ for(let h=0;h<q.length&&h<700;h++){const i=q[h];if(goal.has(i)){const a=[];for(let k=i;k>=0;k=from.get(k))a.push(k);return a.reverse()}for(const j of[i-1,i+1,i-W,i+W])if(net[j]&&!from.has(j)){from.set(j,i);q.push(j)}}}
+const cart=b=>{if(headless||movers.filter(m=>!m.p).length>45)return;const a=path(b);if(a&&a.length>1)movers.push({a,t:0,v:.95,e:R()})};
+const COL=[0x7a2f2a,0x2f4a5c,0x8a7340,0x4d3a5a,0x6b7a58,0x9c6b4a,0x34383f,0xa89a80,0x5c2f3a,0x3f5f56];
+function stroll(b){const st=rim(b.t,b.x,b.z).map(([x,z])=>ix(x,z)).filter(i=>occ[i]==-1);if(!st.length)return null;let c=st[R()*st.length|0],p=-1;const a=[c],n=14+R()*22|0;for(let k=0;k<n;k++){const o=[c-1,c+1,c-W,c+W].filter(j=>occ[j]==-1&&j!=p);if(!o.length)break;const f=c+(c-p);const q=p>=0&&o.includes(f)&&R()<.62?f:o[R()*o.length|0];p=c;c=q;a.push(c)}return a.length>2?a:null}
+const walker=()=>{const h=B.filter(b=>(b.t=='casa'&&b.p>1||b.t=='piata'||b.t=='port'));if(!h.length)return;const w=movers.filter(m=>m.p).length,lim=Math.min(210,4+(POP[0]+POP[1]+POP[2])*.45)*(1-U.night.value*.6);for(let k=0;k<5&&w+k<lim;k++){const b=h[R()*h.length|0],a=stroll(b);if(!a)continue;const l=b.l||0,g=R()<.45?1:l==2||l==1&&R()<.4?0:2;movers.push({a,t:0,v:.42+R()*.26,p:1,g,c:COL[R()*COL.length|0],o:(R()<.5?-1:1)*(.36+R()*.09),s:R()<.12?.72:.96+R()*.1,d:R()*30,e:R()*9})}};
+
+/* ---------- Sunet ---------- */
+let AC,mas,mute=false;
+function audio(){if(AC){AC.resume();return}try{AC=new (window.AudioContext||webkitAudioContext)();mas=AC.createGain();mas.gain.value=.4;mas.connect(AC.destination)}catch(e){AC=null}}
+function tone(f,t,v=.2,ty='triangle',at=0,f2=f){if(!AC||mute||headless)return;const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+at;o.type=ty;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f2,n+t);g.gain.setValueAtTime(.0001,n);g.gain.linearRampToValueAtTime(v,n+.015);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(mas);o.start(n);o.stop(n+t+.02)}
+const S={build(){tone(180,.12,.4,'square',0,90);tone(240,.1,.3,'square',.09,120)},no(){tone(160,.2,.25,'sawtooth',0,110)},del(){tone(130,.25,.35,'sawtooth',0,50)},up(){[0,4,7].forEach((n,i)=>tone(440*2**(n/12),.3,.2,'triangle',i*.08))},quest(){[0,4,7,12].forEach((n,i)=>tone(392*2**(n/12),.45,.22,'triangle',i*.1))}};
+let mt=0,mb=0;const CHD=[[0,4,7],[-3,0,4],[-7,-3,0],[-5,-1,2]];
+function music(dt){if(!AC||mute)return;mt-=dt;if(mt>0)return;mt=.42;const b=mb++,c=CHD[Math.floor(b/12)%4],f=n=>262*2**(n/12);if(b%3==0)tone(f(c[0]-12),.7,.13,'sine');else{tone(f(c[1]),.25,.035);tone(f(c[2]),.25,.035)}if(R()<.45)tone(f(c[R()*3|0]+12*(R()<.3?2:1)),.6,.05,'triangle')}
+
+/* ---------- Joc nou, salvare ---------- */
+const KEY='insula-aburului';let playing=false,headless=false,dirty=true,speed=1,sel=null,tool=null,gx=0,gz=0,gOn=false;
+function fresh(s){gen(s);B=[];nid=1;own2=false;stock={};for(const g in GN)stock[g]=0;stock.scanduri=50;stock.peste=15;money=2500;mode_={};obj=0;PK=[0,0,0];POP=[0,0,0];sup={};won=false;flow=0;gt=0;movers=[];add('port',...ports[1]);for(let q=1;q<5;q++)occ[ix(ports[1][0]+1,ports[1][1]-q)]=-1;capV=60;relink();terrain();dirty=true;C.x=C1[0];C.z=ports[1][1]-3;C.d=30;C.a=0}
+function buyIsl(){if(own2||!have(ISL))return;pay(ISL);own2=true;add('port',...ports[2],{r:0});for(let q=1;q<4;q++)occ[ix(ports[2][0]+1,ports[2][1]-q)]=-1;relink();$('hop').hidden=false;S.quest();toast('Insula de Est e a ta! Marfa trece cu vaporul între insule.');goIsl(2)}
+const dump=()=>({v:1,seed,own2,stock,money,mode_,obj,PK,won,gt,road:[...occ.keys()].filter(i=>occ[i]==-1),b:B.map(b=>[b.t,b.x,b.z,b.r,b.l,Math.round(b.p*10)/10,b.off?1:0])});
+function store(){if(!playing||headless)return;try{localStorage.setItem(KEY,JSON.stringify(dump()))}catch(e){}}
+function load(o){fresh(o.seed);for(const [x,z] of[ports[1]])for(const [a,c] of tiles('port',x,z))occ[ix(a,c)]=0;occ.forEach((v,i)=>{if(v==-1)occ[i]=0});B=[];own2=o.own2;Object.assign(stock,o.stock);money=o.money;mode_=o.mode_||{};obj=o.obj;PK=o.PK;won=o.won;gt=o.gt||0;for(const i of o.road){occ[i]=-1;tree[i]=0}for(const [t,x,z,r,l,p,f] of o.b)if(BD[t])add(t,x,z,{r,l,p,off:!!f,born:9});relink();$('hop').hidden=!own2}
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+addEventListener('pagehide',store);document.addEventListener('visibilitychange',()=>{if(document.hidden)store()});
+
+/* ---------- Interfața ---------- */
+let toT=0;function toast(t){if(headless)return;$('toast').textContent=t;$('toast').style.opacity=1;toT=3}
+const cost=c=>`<span class="cost">${Object.entries(c).map(([k,v])=>`<span class="${(k=='bani'?money:stock[k])>=v?'':'no'}">${ic(k)}${v}</span>`).join('')||'gratis'}</span>`;
+let tab=null,ls='';
+function close(){tab=null;tool=null;sel=null;gOn=false;$('list').hidden=$('info').hidden=$('x').hidden=true;ls='';for(const b of $('tabs').children)b.classList.remove('on')}
+$('x').onclick=close;
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t,same=tab==t;close();if(same)return;tab=t;b.classList.add('on');if(t=='road'){tool='road';toast('Trage cu degetul ca să faci drum. Cu două degete muți harta.')}else if(t=='del'){tool='del';toast('Apasă pe ce vrei să demolezi')}else if(t=='home')pick('casa');ui(true)};
+function pick(t){if(!unl(t)){const u=BD[t].un;toast(`Se deblochează la ${u[1]} ${TN[u[0]][0].toLowerCase()}`);return}tool=t;gOn=false;ghost.geometry=GG[t=='casa'?'casa0':t];const p=ray(SW/2,SH*.45);if(p)setG(p.x,p.z);ls='';ui(true);toast(coarse?'Apasă pe hartă ca să alegi locul, apoi încă o dată ca să construiești':'Click ca să construiești, Esc ca să ieși')}
+const coarse=matchMedia('(pointer:coarse)').matches;
+$('list').onclick=e=>{const b=e.target.closest('button');if(b)pick(b.dataset.k)};
+function setG(x,z){const s=sz(tool);gx=Math.round(x-s/2);gz=Math.round(z-s/2);gOn=true}
+function ui(force){const n=v=>Math.floor(v).toLocaleString('ro-RO');
+ $('r1').innerHTML=`<span>${ic('bani')}<b>${n(money)}</b><small class="${flow<0?'neg':''}">${flow<0?'':'+'}${Math.round(flow)}/min</small></span>`+TN.map((t,i)=>i&&!PK[i]&&obj<8?'':`<span title="${t[0]}"><i style="background:${t[1]}"></i>${Math.round(POP[i])} <small class="${WK[i]>POP[i]+1?'neg':''}">${SW<600?['țăr.','meșt.','ing.'][i]:t[0].toLowerCase()}${WK[i]>POP[i]+1?(SW<600?' −':', lipsesc ')+Math.ceil(WK[i]-POP[i]):''}</small></span>`).join('');
+ const sl=$('goods').scrollLeft;$('goods').innerHTML=Object.keys(GN).filter(g=>stock[g]>0||['lemn','scanduri','peste'].includes(g)||B.some(b=>BD[b.t].o==g)).map(g=>`<span class="${stock[g]>=capV-.5?'full':stock[g]<1?'zero':''}" title="${GN[g][0]}">${ic(g)}${Math.floor(stock[g])}</span>`).join('');$('goods').scrollLeft=sl;
+ const o=OB[obj];$('obj').innerHTML=o?`<b>${o[0]} (${Math.min(o[3],Math.floor(o[2]()))}/${o[3]})</b>${objO?`<span>${o[1]}</span>`:''}`:'<b>Insula e a ta. Construiește liber!</b>';
+ $('x').hidden=!(tab=='port'||sel);
+ if(tab=='home'||tab=='prod'||tab=='serv'){const ks=Object.keys(BD).filter(k=>BD[k].g==tab);const h=ks.map(k=>{const d=BD[k],u=unl(k);return`<button data-k="${k}" class="${tool==k?'on':''}" ${u?'':'style="opacity:.55"'}><b>${d.n}</b>${u?cost(d.c)+`<em>${d.w?`${d.w[0]} ${TN[d.w[1]][0].toLowerCase()}, `:''}${d.up?d.up+' bani/min. ':''}${d.i?Object.keys(d.i).map(g=>GN[g][0]).join(' + ')+' → '+GN[d.o][0]:d.d}</em>`:`<em>Se deblochează la ${d.un[1]} ${TN[d.un[0]][0].toLowerCase()}</em>`}</button>`}).join('');if(h!=ls){const s=$('list').scrollLeft;$('list').innerHTML=h;$('list').scrollLeft=s;ls=h}$('list').hidden=false}
+ else if(tab=='port'){const h=`<h3>Comerț</h3><p>Vapoarele vând ce trece de 20 de bucăți sau îți cumpără până la 20.</p>`+(own2?'':`<div class="row"><button class="go" data-a="isl" ${have(ISL)&&PK[1]>=100?'':'disabled'}>Cumpără Insula de Est ${cost(ISL)}</button></div><p>${PK[1]>=100?'Acolo găsești cărbune și cafea.':'Se deblochează la 100 de meșteri. Acolo găsești cărbune și cafea.'}</p>`)+Object.keys(GN).map(g=>`<div class="tr"><span>${ic(g)} ${GN[g][0]} ${Math.floor(stock[g])}</span><div><button data-g="${g}" data-m="0" class="${!mode_[g]?'on':''}">Nimic</button><button data-g="${g}" data-m="1" class="${mode_[g]==1?'on':''}">Vinde ${GN[g][1]}</button><button data-g="${g}" data-m="2" class="${mode_[g]==2?'on':''}">Ia ${Math.round(GN[g][1]*2.2)}</button></div></div>`).join('');show(h)}
+ else if(sel){const b=sel,d=BD[b.t];let h;if(b.t=='casa'){const t=TN[b.l];h=`<h3>Casă de ${t[0].toLowerCase()}</h3><p>${Math.round(b.p)} din ${t[2]} locuitori${b.ok?'':'. <b class="n">Nu are drum!</b>'}</p><p class="need">${needs(b).map(q=>`<span class="${q[1]>.9?'y':'n'}">${GN[q[0]]?ic(q[0]):''} ${q[2]} ${q[1]>.9?'✓':'✗'}</span>`).join('')}</p><div class="row">${b.l<2?`<button class="go" data-a="up" ${canUp(b)&&have(UPC[b.l])?'':'disabled'}>Fă-i ${TN[b.l+1][0].toLowerCase()} ${cost(UPC[b.l])}</button>`:''}<button data-a="del">Demolează</button></div>${b.l<2&&!canUp(b)?'<p>Ca să o avansezi, casa trebuie să fie plină și să aibă tot ce îi trebuie.</p>':b.l<2?`<p>Atenție: pierzi ${t[2]} ${t[0].toLowerCase()} care lucrează.</p>`:''}`}
+  else h=`<h3>${d.n}</h3><p>${d.d}</p>`+(d.r?`<p><b class="${b.ef>.75?'y':'n'}">Merge la ${Math.round(b.ef*100)}%</b>${b.why?'. '+b.why:''}${b.t=='forestier'&&b.k<.9?'. Prea puțini copaci în jur':''}</p><p>${d.i?Object.keys(d.i).map(g=>ic(g)+GN[g][0]).join(' + ')+' → ':''}${ic(d.o)}${GN[d.o][0]}, până la ${d.r}/min</p>`:'')+(d.up?`<p>Întreținere ${d.up} bani/min</p>`:'')+`<div class="row">${d.r?`<button data-a="off">${b.off?'Pornește':'Oprește'}</button>`:''}${b.t=='port'?'<button class="go" data-a="port">Deschide comerțul</button>':'<button data-a="del">Demolează</button>'}</div>`;show(h)}
+ else $('info').hidden=true}
+function show(h){$('info').hidden=false;if(h!=ls){const s=$('info').scrollTop;$('info').innerHTML=h;$('info').scrollTop=s;ls=h}}
+$('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(b.dataset.g)mode_[b.dataset.g]=+b.dataset.m;if(a=='isl')buyIsl();if(a=='up'&&sel)upgrade(sel);if(a=='off')sel.off=!sel.off;if(a=='del'){wipe(sel.x,sel.z);close()}if(a=='port'){close();tab='port'}ui(true)};
+let objO=true;$('obj').onclick=()=>{objO=!objO;ui()};
+$('spd').onclick=()=>{speed=speed==0?1:speed==1?2:speed==2?4:0;$('spd').textContent=speed?speed+'×':'❚❚'};
+$('rot').onclick=()=>{C.ta+=Math.PI/4};$('men').onclick=()=>{store();playing=false;menu()};
+$('snd').onclick=()=>{mute=!mute;$('snd').textContent='Sunet: '+(mute?'oprit':'pornit')};
+function goIsl(k){const c=k==2?C2:C1;C.x=c[0];C.z=c[1]+2}$('hop').onclick=()=>goIsl(C.x<40?2:1);
+function hud(v){for(const k of['top','obj','side','bot'])$(k).hidden=!v}
+let sure=false;
+function menu(){close();hud(false);$('menu').hidden=false;sure=false;$('neu').textContent='Oraș nou';$('cont').hidden=!saved&&!gt;$('neu').className=saved||gt?'':'go'}
+function begin(){audio();$('menu').hidden=true;hud(true);playing=true;C.d=SW<SH?34:30;ui(true)}
+$('cont').onclick=()=>begin();
+$('neu').onclick=()=>{if((saved||gt)&&!sure){sure=true;$('neu').textContent='Sigur? Orașul vechi se pierde';return}fresh(1+Math.floor(R()*9999));$('hop').hidden=true;saved=1;begin();store()};
+function victory(){won=true;S.quest();if(headless)return;$('wt').textContent=`Ai ridicat Turnul de Fier după ${Math.round(gt/60)} minute de joc, într-un oraș cu ${Math.round(POP[0]+POP[1]+POP[2])} de oameni.`;setTimeout(()=>$('win').hidden=false,2200)}$('wc').onclick=()=>$('win').hidden=true;
+
+/* ---------- Cameră și atingeri ---------- */
+const C={x:21,z:28,d:30,a:0,ta:0},rc=new T3.Raycaster(),pl=new T3.Plane(new T3.Vector3(0,1,0),-Y0),V=new T3.Vector3();
+function ray(x,y){V.set(x/SW*2-1,1-y/SH*2,.5);rc.setFromCamera(V,cam);const p=new T3.Vector3();return rc.ray.intersectPlane(pl,p)}
+const pts=new Map(),cv=$('c');let moved=0,pinch=null,rd=null;const key={};
+cv.addEventListener('pointerdown',e=>{if(!playing)return;try{cv.setPointerCapture(e.pointerId)}catch(_){}pts.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button});moved=0;if(pts.size==2){pinch=null;rd=null;moved=99}else if(tool=='road'&&e.button==0){const p=ray(e.clientX,e.clientY);if(p)rd={a:[p.x|0,p.z|0],b:[p.x|0,p.z|0]}}});
+cv.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p){if(e.pointerType=='mouse'&&tool&&BD[tool]){const q=ray(e.clientX,e.clientY);if(q)setG(q.x,q.z)}return}
+ const x0=p.x,y0=p.y;p.x=e.clientX;p.y=e.clientY;moved+=Math.hypot(p.x-x0,p.y-y0);
+ if(pts.size==1){if(rd){const q=ray(p.x,p.y);if(q)rd.b=[Math.floor(q.x),Math.floor(q.z)];return}if(moved<7)return;const a=ray(x0,y0),b=ray(p.x,p.y);if(a&&b){C.x+=a.x-b.x;C.z+=a.z-b.z}}
+ else if(pts.size==2){const [a,b]=[...pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2,an=Math.atan2(b.y-a.y,b.x-a.x);if(pinch){C.d=clamp(C.d*pinch.d/d,6,72);let da=an-pinch.an;if(da>Math.PI)da-=TAU;if(da<-Math.PI)da+=TAU;C.ta-=da;C.a-=da;const u=ray(pinch.mx,pinch.my),v=ray(mx,my);if(u&&v){C.x+=u.x-v.x;C.z+=u.z-v.z}}pinch={d,mx,my,an}}});
+function line(){if(!rd)return[];const [ax,az]=rd.a,[bx2,bz]=rd.b,o=[];const hx=Math.abs(bx2-ax)>=Math.abs(bz-az);const sx=Math.sign(bx2-ax)||1,s2=Math.sign(bz-az)||1;if(hx){for(let x=ax;x!=bx2+sx;x+=sx)o.push([x,az]);for(let z=az+s2;Math.abs(bz-az)&&z!=bz+s2;z+=s2)o.push([bx2,z])}else{for(let z=az;z!=bz+s2;z+=s2)o.push([ax,z]);for(let x=ax+sx;Math.abs(bx2-ax)&&x!=bx2+sx;x+=sx)o.push([x,bz])}return o.slice(0,60)}
+const up=e=>{const p=pts.get(e.pointerId);if(!p)return;pts.delete(e.pointerId);pinch=null;if(e.type!='pointerup'){rd=null;return}
+ if(rd){let n=0;for(const [x,z] of line())if(roadOk(x,z)&&money>=3){occ[ix(x,z)]=-1;tree[ix(x,z)]=0;money-=3;n++}rd=null;if(n){relink();for(const b of B)if(b.t!='port'&&!BD[b.t].sea)face(b);S.build()}ui();return}
+ if(moved>9)return;const q=ray(p.x,p.y);if(!q)return;const x=Math.floor(q.x),z=Math.floor(q.z);if(!inn(x,z))return;
+ if(p.b==2){close();return}
+ if(tool=='del'){wipe(x,z);ui();return}
+ if(tool&&BD[tool]){const s=sz(tool);if(e.pointerType=='mouse'||gOn&&x>=gx&&x<gx+s&&z>=gz&&z<gz+s){if(e.pointerType=='mouse')setG(q.x,q.z);if(build(tool,gx,gz)){if(e.pointerType!='mouse')gOn=false;if(tool=='turn')close()}}else{setG(q.x,q.z);const er=can(tool,gx,gz);if(er)toast(er)}ui();return}
+ const b=B.find(b=>b.id==occ[ix(x,z)]);close();if(b)sel=b;ui(true)};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('wheel',e=>{e.preventDefault();C.d=clamp(C.d*(1+Math.sign(e.deltaY)*.1),6,72)},{passive:false});
+addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{key[e.code]=1;if(!playing)return;if(e.code=='Escape'){close();ui()}if(e.code=='KeyQ')C.ta-=Math.PI/4;if(e.code=='KeyE')C.ta+=Math.PI/4;if(e.code=='Space'&&document.activeElement.tagName!='BUTTON'){e.preventDefault();$('spd').click()}});addEventListener('keyup',e=>key[e.code]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0});
+
+/* ---------- Desenare ---------- */
+const cc=new T3.Color();
+function put(m,i,x,y,z,ry=0,s=1,sy=s){D.position.set(x,y,z);D.rotation.set(0,ry,0);D.scale.set(s,sy,s);D.updateMatrix();m.setMatrixAt(i,D.matrix)}
+const fin=(m,n)=>{m.count=n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true};
+function rebuild(){const k={};let anim=false;for(const b of B){const g=b.t=='casa'?'casa'+b.l:b.t,m=GM[g],i=k[g]||0;if(i>=m.instanceMatrix.count)continue;k[g]=i+1;const s=sz(b.t),q=Math.min(1,b.born/.35),e=q<1?q*(1.7-.7*q):1;if(q<1)anim=true;put(m,i,b.x+s/2,BD[b.t].sea||b.t=='port'?.32:Y0,b.z+s/2,b.r*Math.PI/2,1,Math.max(.05,e));const v=b.t=='casa'?((b.id*37)%7-3)*.05:0,u=b.t=='casa'?((b.id*53)%5-2)*.05:0;m.setColorAt(i,cc.setRGB(1+v+u,1+v*.4+u,1-v+u))}
+ for(const g in GM)fin(GM[g],k[g]||0);let n=0,a=0,p=0,kb=0,lm=0,tf=0;for(let i=0;i<N;i++){const x=i%W,z=i/W|0,hs=(i*7919%97)/97,hq=(i*104729%89)/89;
+  if(occ[i]==-1&&n<1800){put(roadM,n,x+.5,Y0,z+.5);roadM.setColorAt(n++,net[i]?cc.set(0xffffff):cc.set(0xff8a70));let lp=(x*3+z*5)%4==0;
+   for(const [q,j] of[[0,i+W],[1,i+1],[2,i-W],[3,i-1]])if(occ[j]!=-1){const ry=q*Math.PI/2;if(kb<5000)put(kerbM,kb++,x+.5,Y0,z+.5,ry);if(lp&&lm<420){lp=false;const lx=x+.5+Math.sin(ry)*.43,lz=z+.5+Math.cos(ry)*.43;put(lampM,lm,lx,Y0+.08,lz,ry);put(glowM,lm++,lx-Math.sin(ry)*.3,Y0+.13,lz-Math.cos(ry)*.3)}}}
+  if(tree[i]){const pi=(x*3+z*5+hs*9)%7<3.500,j=pi?p++:a++;if(j<1300){const s=.95+hq*.65,px=x+.3+hs*.4,pz=z+.3+hq*.4;put(pi?pineT:treeT,j,px,Y0,pz,hs*6,s);put(pi?pineLM:treeL,j,px,Y0,pz,hs*6,s);(pi?pineLM:treeL).setColorAt(j,cc.setRGB(.8+hq*.4,.85+hs*.25,.75+hq*.2))}}
+  if(ty[i]==2&&!occ[i]&&!dep[i])for(let k=0;k<3&&tf<5200;k++){const u=((i*31+k*57)*7919%101)/101,v=((i*17+k*91)*104729%103)/103;if((u*7+v*5+k)%1>.6)continue;put(tuftM,tf,x+u,Y0-.01,z+v,u*6,.7+v*.8);tuftM.setColorAt(tf++,cc.setRGB(.75+u*.35,.8+v*.25,.7))}}
+ fin(roadM,n);fin(kerbM,kb);fin(lampM,lm);fin(glowM,lm);fin(treeT,Math.min(a,1300));fin(treeL,Math.min(a,1300));fin(pineT,Math.min(p,1300));fin(pineLM,Math.min(p,1300));fin(tuftM,tf);dirty=anim}
+let tod=.13,now=0,wT=0,smT=0;
+function draw(dt){now+=dt;for(const b of B)if(b.born<1)b.born+=dt;if(dirty)rebuild();
+ const kx=(key.KeyD||key.ArrowRight?1:0)-(key.KeyA||key.ArrowLeft?1:0),kz=(key.KeyS||key.ArrowDown?1:0)-(key.KeyW||key.ArrowUp?1:0);if(playing&&(kx||kz)){const v=C.d*.8*dt,s=Math.sin(C.a),c=Math.cos(C.a);C.x+=(kx*c+kz*s)*v;C.z+=(kz*c-kx*s)*v}
+ C.x=clamp(C.x,2,W-2);C.z=clamp(C.z,2,H);if(!playing)C.ta+=dt*.04;C.a+=(C.ta-C.a)*Math.min(1,dt*7);
+ const el=playing?clamp(.5+C.d*.0125,.56,.95):.5,d=playing?C.d:SW<SH?38:32;cam.position.set(C.x+Math.sin(C.a)*Math.cos(el)*d,Y0+Math.sin(el)*d,C.z+Math.cos(C.a)*Math.cos(el)*d);cam.lookAt(C.x,Y0+(playing?0:SW<SH?-3:0),C.z);
+ U.tm.value=now;if(playing&&speed)tod=(tod+dt/540)%1;const q=clamp(d*.9,11,48);Object.assign(sun.shadow.camera,{left:-q,right:q,top:q,bottom:-q,near:1,far:150});sun.shadow.camera.updateProjectionMatrix();
+ {const s=Math.sin(tod*TAU)+.55,k=clamp((.28-s)/.42,0,1),ng=k*k*(3-2*k),wr=clamp(1-Math.abs(s-.3)/.65,0,1);U.night.value=ng;const az=ng<.5?-1.1+tod*TAU*.42:-.7;V.set(Math.sin(az)*-.85,ng<.5?clamp(.42+s*.42,.42,1.1):.9,.55).normalize();const tx=q*2/2048;sun.target.position.set(Math.round(C.x/tx)*tx,0,Math.round(C.z/tx)*tx);sun.position.copy(sun.target.position).addScaledVector(V,70);
+  sun.color.set(0xffefd6).lerp(cc.set(0xff9a55),wr*.75).lerp(cc.set(0x86a8e0),ng);sun.intensity=(3.5-wr*.4)*(1-ng)+1.5*ng;hemi.color.set(0xcfe2f4).lerp(cc.set(0x3f5a8c),ng);hemi.intensity=1.05*(1-ng)+1.25*ng;const ei=.55*(1-ng)+.12*ng;for(const m of[mat,manMat,horseMat])m.envMapIntensity=ei;landMat.envMapIntensity=ei*.8;glowM.material.opacity=ng*.42;
+  scene.background.set(0xa9cbd8).lerp(cc.set(0xe8b48e),wr*.6).lerp(cc.set(0x0f1c33),ng);scene.fog.color.copy(scene.background);seaU.sk.value.copy(scene.background);seaU.fc.value.copy(scene.background);seaU.sd.value.copy(V);seaU.sc.value.copy(sun.color).multiplyScalar(ng<.5?3:.8);smM.material.color.set(0xd8d2ca).multiplyScalar(1-ng*.6)}
+ scene.fog.near=d+30;scene.fog.far=d+130;seaU.ff.value.set(d+30,d+130);
+ // vapoare
+ const pp=ports[1],px=pp[0]+1.5,pz=pp[1]+5;const go=(m,T,x0,z0,x1,z1)=>{const h=T<.4?T/.4:T<.6?1:1-(T-.6)/.4,e=h*h*(3-2*h);m.position.set(x0+(x1-x0)*e,.05+Math.sin(now*1.500)*.04,z0+(z1-z0)*e);m.rotation.y=Math.atan2(x1-x0,z1-z0)+(T>.5?Math.PI:0);m.rotation.z=Math.sin(now*1.200)*.03;if(T<.4||T>.6)if(R()<dt*4)puff(m.position.x,1.6,m.position.z,.8)};
+ if(trT>0||trading&&playing){trT+=dt/26;if(trT>=1)trT=trading?.001:0}trader.visible=trT>0;if(trT>0)go(trader,trT,px-34,H+26,px-1,pz);
+ ferry.visible=own2;if(own2){feT=(feT+dt/34)%1;const p2=ports[2];go(ferry,feT,px+2.500,pz+.6,p2[0]+1.500,p2[1]+5)}
+ let bi=0;for(const b of B)if(b.t=='pescar'&&bi<10){const m=boats[bi++],a=now*.25+b.id,rx=[0,1,0,-1][b.r],rz=[1,0,-1,0][b.r];m.visible=true;m.position.set(b.x+1+rx*4+Math.sin(a)*1.800,.05,b.z+1+rz*4+Math.cos(a)*1.500);m.rotation.y=a+Math.PI/2}for(;bi<10;bi++)boats[bi].visible=false;
+ // oameni, căruțe, fum
+ wT-=dt;if(wT<0){wT=.25;walker()}let ci=0;const mi=[0,0,0],sv=playing?(speed?Math.min(1.8,.6+speed*.4):0):1;for(const m of movers){
+  if(m.p){m.d-=dt*sv;if(m.d<-3){m.d=8+R()*30}}const mv=m.p&&m.d<0?0:1;m.t+=dt*m.v*sv*mv;const i=Math.floor(m.t);if(i>=m.a.length-1){m.end=1;continue}const a=m.a[i],b=m.a[i+1],f=m.t-i,ax=a%W+.5,az=(a/W|0)+.5,ex=b%W+.5,ez=(b/W|0)+.5,ry=Math.atan2(ex-ax,ez-az),o=m.p?m.o:.14,x=ax+(ex-ax)*f+Math.cos(ry)*o,z=az+(ez-az)*f-Math.sin(ry)*o;
+  if(occ[a]!=-1||occ[b]!=-1){m.end=1;continue}if(m.x===undefined){m.x=x;m.z=z;m.r=ry;m.w=m.e||0}const k=Math.min(1,dt*(m.p?3.2:6)*Math.max(1,sv)),ox=m.x,oz=m.z;m.x+=(x-m.x)*k;m.z+=(z-m.z)*k;const mvd=Math.hypot(m.x-ox,m.z-oz);if(mvd>1e-4){let da=Math.atan2(m.x-ox,m.z-oz)-m.r;da-=Math.round(da/TAU)*TAU;m.r+=da*Math.min(1,dt*9)}
+  const sc=m.s||1;m.w+=mvd*(m.p?27/sc:21);const fade=Math.min(1,m.t*3+.2,(m.a.length-1-m.t)*3);
+  if(m.p){const M=PM[m.g],n=mi[m.g];if(n>=90)continue;put(M,n,m.x,Y0+.085,m.z,m.r,sc*Math.max(.05,fade));M.setColorAt(n,cc.set(m.c));M.ph.array[n]=mv?m.w:Math.round(m.w/Math.PI)*Math.PI;mi[m.g]++}else if(ci<70){put(cartM,ci,m.x,Y0+.035,m.z,m.r,1.08);cartM.setColorAt(ci,cc.set([0x7a4a2c,0x4a3022,0xb09878,0x3a2f2a][(m.e*4|0)%4]));cartM.ph.array[ci++]=m.w}}
+ movers=movers.filter(m=>!m.end);fin(cartM,ci);cartM.ph.needsUpdate=true;PM.forEach((M,i)=>{fin(M,mi[i]);M.ph.needsUpdate=true});
+ smT-=dt;if(smT<0){smT=.12;for(const b of B){const c=CH[b.t=='casa'?'casa'+b.l:b.t];if(!c||b.t=='casa'?R()>.05||b.p<4:R()>.35||!b.run||b.ef<.05)continue;const p=c?.[R()*c.length|0];if(!p)continue;const a=b.r*Math.PI/2;puff(b.x+sz(b.t)/2+p[0]*Math.cos(a)+p[2]*Math.sin(a),Y0+p[1]+.1,b.z+sz(b.t)/2-p[0]*Math.sin(a)+p[2]*Math.cos(a),b.t=='casa'?.5:1)}}
+ let si=0;for(const s of smoke){s.t+=dt;s.y+=dt*(.75-s.t*.08);s.x+=dt*(.22+s.t*.12);if(si<260){D.position.set(s.x,s.y,s.z);D.quaternion.copy(cam.quaternion);const q=s.s*(.28+s.t*.42);D.scale.setScalar(q*Math.min(1,s.t*4)*(s.t>3?Math.max(0,4-s.t):1));D.updateMatrix();smM.setMatrixAt(si,D.matrix);const v=.62+Math.min(.38,s.t*.16);smM.setColorAt(si++,cc.setRGB(v,v,v))}}smoke=smoke.filter(s=>s.t<4);fin(smM,si);
+ // unealta curentă
+ ghost.visible=pad.visible=circ.visible=false;
+ if(playing&&tool&&BD[tool]&&gOn){const s=sz(tool),bad=can(tool,gx,gz)||!have(BD[tool].c);ghost.visible=pad.visible=true;const f={t:tool,x:gx,z:gz,r:0};face(f);ghost.position.set(gx+s/2,Y0,gz+s/2);ghost.rotation.y=f.r*Math.PI/2;gMat.color.set(bad?0xff9080:0xffffff);pad.position.set(gx+s/2,Y0+.05,gz+s/2);pad.scale.set(s,1,s);pad.material.color.set(bad?0xff4a30:0x7dff7a)}
+ const cb=ghost.visible?{t:tool,x:gx,z:gz}:sel;if(cb&&B.includes(sel)&&!ghost.visible){pad.visible=true;pad.material.color.set(0xfff3c0);const s=sz(sel.t);pad.position.set(sel.x+s/2,Y0+.05,sel.z+s/2);pad.scale.set(s,1,s)}
+ const rr=cb&&(BD[cb.t].ra||cb.t=='forestier'&&5);if(rr){circ.visible=true;const s=sz(cb.t);circ.position.set(cb.x+s/2,Y0+.1,cb.z+s/2);circ.scale.set(rr,1,rr)}
+ ren.render(scene,cam);
+ g2.clearRect(0,0,SW,SH);if(playing){const pj=(x,y,z)=>{V.set(x,y,z).project(cam);return[(V.x+1)*SW/2,(1-V.y)*SH/2]};
+  if(rd)for(const [x,z] of line()){g2.fillStyle=roadOk(x,z)?'#8dff8aaa':inn(x,z)&&occ[ix(x,z)]==-1?'#ffffff66':'#ff5a4099';g2.beginPath();[[0,0],[1,0],[1,1],[0,1]].forEach(([a,b],i)=>{const p=pj(x+a,Y0,z+b);i?g2.lineTo(...p):g2.moveTo(...p)});g2.fill()}
+  g2.textAlign='center';g2.textBaseline='middle';g2.font='800 15px "Alegreya Sans",sans-serif';for(const b of B){let c=0,t='!';if(BD[b.t].r&&!b.off&&(b.why&&b.why!='Depozitul e plin')&&b.ef<.75)c='#d8452a';else if(!b.ok)c='#d8452a';else if(b.t=='casa'&&b.l<2&&C.d<48&&canUp(b)&&have(UPC[b.l])&&obj>=8){c='#3f9a4a';t='↑'}if(!c||b.born<1)continue;const s=sz(b.t),[x,y]=pj(b.x+s/2,Y0+2.300,b.z+s/2);if(y<90)continue;g2.fillStyle=c;g2.beginPath();g2.arc(x,y,11,0,TAU);g2.fill();g2.strokeStyle='#fff';g2.lineWidth=2;g2.stroke();g2.fillStyle='#fff';g2.fillText(t,x,y+1)}}
+ if(toT>0&&(toT-=dt)<=0)$('toast').style.opacity=0}
+function puff(x,y,z,s){if(smoke.length<260)smoke.push({x,y,z,s,t:0})}
+
+let prev=0,auto=true,uT=0,sT=8,slow=.016;
+function loop(t){if(!auto)return;requestAnimationFrame(loop);const raw=(t-prev)/1000,dt=clamp(raw,.001,.05);prev=t;
+ if(playing){for(let i=0;i<speed;i++)tick(dt);music(dt);uT-=dt;if(uT<0){uT=.3;ui()}sT-=dt;if(sT<0){sT=8;store()}slow=slow*.98+Math.min(raw,.2)*.02;if(slow>.03&&pr>.8){pr=Math.max(.8,pr*.8);slow=.016;size()}}
+ draw(dt)}
+size();try{saved?load(saved):fresh(7)}catch(e){saved=null;fresh(7)}
+gt=saved?gt||1:0;menu();requestAnimationFrame(loop);
+</script></body></html>
