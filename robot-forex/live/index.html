@@ -47,10 +47,10 @@ td small{display:block}@media(max-width:600px){table{font-size:14px}}
 </section>
 <section><h2>Toate perechile</h2><div class="gh"><small>Pereche</small><span><small>cumpără</small><small>vinde</small></span><span><small>Câștig</small></span></div><div id="pairs"></div><p style="margin-top:10px"><small>Atinge o pereche ca să-i vezi prețul și semnalul sus. Procentul arată cât de puternic e semnalul față de media prețului. Nu este șansa de câștig.</small></p></section>
 <section><h2>Rezultatul până acum</h2><div id="nums"></div></section>
-<section><h2>Reglează robotul</h2><label style="display:block;margin-bottom:10px">Strategie <select id="mode"><option value="trend">Urmează trendul</option><option value="ieftin">Cumpără ieftin</option></select></label><p style="margin-bottom:12px"><small>Trendul merge în direcția prețului, în sus sau în jos, cu decizii la o oră. „Cumpără ieftin” lucrează la 5 secunde și vinde doar pe profit.</small></p><label>Decide o dată la <select id="iv"><option value="5">5 secunde</option><option value="10">10 secunde</option><option value="30">30 secunde</option><option value="60">1 minut</option><option value="300">5 minute</option><option value="900">15 minute</option><option value="3600">1 oră</option></select></label><label class="ck"><input id="only" type="checkbox"> Vinde doar pe profit</label><p><small>Perechile pe minus rămân cumpărate până își revin, oricât durează. Pierderea lor se vede la „în perechile pe minus”.</small></p><div id="set" style="margin-top:12px"></div></section>
+<section><h2>Reglează robotul</h2><label style="display:block;margin-bottom:10px">Strategie <select id="mode"><option value="ieftin">Micro tranzacții</option><option value="trend">Urmează trendul</option></select></label><p style="margin-bottom:12px"><small>Micro tranzacțiile decid la fiecare secundă și vând imediat ce sunt pe plus, după spread. Trendul merge în direcția prețului, în sus sau în jos, cu decizii la o oră.</small></p><label>Decide o dată la <select id="iv"><option value="1">1 secundă</option><option value="2">2 secunde</option><option value="5">5 secunde</option><option value="10">10 secunde</option><option value="30">30 secunde</option><option value="60">1 minut</option><option value="300">5 minute</option><option value="900">15 minute</option><option value="3600">1 oră</option></select></label><label class="ck"><input id="only" type="checkbox"> Vinde doar pe profit</label><p><small>Perechile pe minus rămân cumpărate până își revin, oricât durează. Pierderea lor se vede la „în perechile pe minus”.</small></p><div id="set" style="margin-top:12px"></div></section>
 <section><h2>Testează setările pe trecut</h2><p>Rulează aceeași strategie pe istoricul deja încărcat, pentru toate perechile. La 1 oră înseamnă ultimele 30 de zile.</p><div class="bar"><button id="test">Rulează testul</button></div><p id="bt" role="status" style="margin-top:12px"></p></section>
 <section><h2>Ultimele tranzacții</h2><table><thead><tr><th>Deschis<th>Închis<th>De ce<th>Câștig</thead><tbody id="log"></tbody></table></section>
-<section><p><small>Contul rămâne salvat în acest browser. La 5–30 de secunde, robotul lucrează doar cât pagina e deschisă pe ecran; de la 1 minut în sus, recuperează ce a pierdut (la 1 minut, cel mult circa 12 ore). Prețurile vin de la bursa Kraken; perechile fără dolar sunt calculate din prețurile față de dolar și pot diferi puțin de cele ale unui broker. Yenul lipsește, pentru că acolo se tranzacționează prea rar. Simularea include spreadul, dar nu și swapul sau alunecarea prețului. Nu se trimit ordine reale.</small></p><p style="margin-top:12px"><a href="../cripto/">Deschide robotul pentru criptomonede</a></p><p style="margin-top:12px"><a href="../">Vezi și testul pe 10 luni din trecut, cu EUR/USD</a></p></section>
+<section><p><small>Contul rămâne salvat în acest browser. La 1–30 de secunde, robotul lucrează doar cât pagina e deschisă pe ecran; de la 1 minut în sus, recuperează ce a pierdut (la 1 minut, cel mult circa 12 ore). Prețurile vin de la bursa Kraken; perechile fără dolar sunt calculate din prețurile față de dolar și pot diferi puțin de cele ale unui broker. Yenul lipsește, pentru că acolo se tranzacționează prea rar. Simularea include spreadul, dar nu și swapul sau alunecarea prețului. Nu se trimit ordine reale.</small></p><p style="margin-top:12px"><a href="../cripto/">Deschide robotul pentru criptomonede</a></p><p style="margin-top:12px"><a href="../">Vezi și testul pe 10 luni din trecut, cu EUR/USD</a></p></section>
 <script>
 {
 const $=i=>document.getElementById(i),START=1000,PIP=1e-4,KEY='fxlive2',com=(v,n)=>v.toFixed(n).replace('.',',');
@@ -77,12 +77,13 @@ try{
   else if(v&&v.A&&Array.isArray(v.A.T)){Object.assign(P,v.P);Object.assign(A,v.A);A.T=A.T.map(t=>({...t,n:'EURUSD',cost:t.sp*PIP*Math.abs(t.pl/((t.bp-t.ap)||1))}));A.pos=v.A.pos?{EURUSD:v.A.pos}:{}}
 }catch{}
 // Setarile de pornire ale fiecarei strategii. Cele pentru trend au iesit cel mai bine in testul pe 2017-2018.
-function preset(m){Object.assign(P,m==='trend'?{mode:m,sec:3600,win:12,pct:98,stop:80}:{mode:'ieftin',sec:5,win:20,pct:93,stop:10,only:true})}
+function preset(m){Object.assign(P,m==='trend'?{mode:m,sec:3600,win:12,pct:98,stop:80}:{mode:'ieftin',sec:1,win:20,pct:90,stop:10,tp:.1,only:true})}
 const trend=()=>P.mode==='trend',only=()=>P.only&&!trend(),dir=o=>o.d||1;
 if(!BY[P.sel])P.sel='EURUSD';
 if(P.v!==3){P.max=15;if(P.k)P.pct=Math.max(70,Math.min(99,Math.round(phi(P.k)*100)));P.v=3}
 if(P.v!==4){P.sec=5;P.only=true;A.last=0;P.v=4}
-if(P.v!==5){preset('trend');A.last=0;P.v=5}setK();
+if(P.v!==5){preset('trend');A.last=0;P.v=5}
+if(P.v!==6){preset('ieftin');A.last=0;P.v=6}setK();
 const fast=()=>P.sec<60;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({P,A}))}catch{}};
 let L={},M={},G=null,got=new Set(),dirty=false,born={},ws=null,seen=0,gen=0,wait=3000;
@@ -142,7 +143,7 @@ let last=0;
 function sample(){
   if(!CUR.every(c=>M[c])||Date.now()-seen>10000)return;
   const w=P.sec*1000,t=Math.floor(Date.now()/w)*w;
-  if(last&&t-last>5*w){clear();A.last=0}
+  if(last&&t-last>Math.max(15000,5*w)){clear();A.last=0}
   last=t;for(const c of CUR){const v=M[c].v,k=L[c].get(t);if(k){k.c=v;k.h=Math.max(k.h,v);k.l=Math.min(k.l,v)}else L[c].set(t,{t,o:v,h:v,l:v,c:v})}
   got=new Set(CUR);dirty=true;
 }
