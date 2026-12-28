@@ -1,0 +1,1 @@
+{ "name": "EmpireOfIslands.Runtime", "rootNamespace": "EmpireOfIslands", "references": ["EmpireOfIslands.Core"], "autoReferenced": true }

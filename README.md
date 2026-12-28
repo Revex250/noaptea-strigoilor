@@ -12,3 +12,10 @@ Joc 3D de supraviețuire în browser, pe telefon și PC. Ești un cioban care î
 Joc 3D de construit orașe, în secolul al XIX-lea.
 
 **Joacă:** https://revex250.github.io/noaptea-strigoilor/insula/
+
+## Empire of Islands (în lucru)
+
+Joc original de construit orașe pe insule, pentru PC, în Unity. Încă nu se poate juca.
+
+- **Poze:** https://revex250.github.io/noaptea-strigoilor/empire/
+- **Cod și case 3D:** [empire/unity](empire/unity)
