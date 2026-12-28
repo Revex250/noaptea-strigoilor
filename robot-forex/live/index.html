@@ -207,15 +207,28 @@ async function connect(){
     for(const d of m.data){const l=LEG[d.symbol];if(!l)continue;
       if(m.channel==='ohlc'){const c=num({t:Date.parse(d.interval_begin),o:d.open,h:d.high,l:d.low,c:d.close});if(ok(c)&&!fast()&&d.interval===P.sec/60){put(l[0],l[1],c);dirty=true;if(m.type==='snapshot')got.add(l[0])}}
       else if(m.channel==='ticker'){const v=(+d.bid + +d.ask)/2;if(v>0)M[l[0]]={v:l[1]?1/v:v,at:seen}}}
-    if(m.channel==='ticker'){$('net').textContent='Live, '+new Date().toLocaleTimeString('ro-RO');wait=3000;tick()}
+    if(m.channel==='ticker'){$('net').textContent='Live, '+new Date().toLocaleTimeString('ro-RO');wait=3000;fresh_=Date.now();tick()}
   };
-  w.onclose=()=>{if(me===gen){$('net').textContent='Deconectat, reîncerc…';setTimeout(()=>{if(me===gen)connect()},wait);wait=Math.min(60000,wait*2)}};
+  w.onclose=()=>{if(me===gen){if(Date.now()-seen>5000)$('net').textContent='Deconectat, reîncerc…';setTimeout(()=>{if(me===gen)connect()},wait);wait=Math.min(60000,wait*2)}};
 }
 setInterval(()=>{
   if(fast())sample();
   if(got.size===CUR.length){if(dirty)grid();if(G)step()}
   if(!document.hidden)show();
 },500);
+// Rezerva: daca nu vin preturi prin conexiunea live, le cere direct o data la 1,5 secunde.
+let fresh_=0,busy=false;
+async function poll(){
+  if(busy||document.hidden||Date.now()-fresh_<4000)return;busy=true;
+  try{
+    const j=await(await fetch('https://api.kraken.com/0/public/Ticker?pair='+Object.keys(LEG).map(k=>k.replace('/','')).join(','),{cache:'no-store',signal:AbortSignal.timeout(6000)})).json();
+    const R=Object.fromEntries(Object.entries(j.result||{}).map(([k,v])=>[k.replace(/Z/g,''),v]));let n=0;
+    for(const k in LEG){const v=R[k.replace('/','')],m=v?(+v.a[0]+ +v.b[0])/2:0;if(m>0){M[LEG[k][0]]={v:LEG[k][1]?1/m:m,at:Date.now()};n++}}
+    if(n===CUR.length){seen=Date.now();$('net').textContent='Live, '+new Date().toLocaleTimeString('ro-RO');tick()}
+  }catch{}
+  busy=false;
+}
+poll();setInterval(poll,1500);
 setInterval(()=>{for(const c of CUR)for(const t of L[c].keys()){if(L[c].size<=900)break;L[c].delete(t)}if(!document.hidden&&Date.now()-seen>Math.max(20000,wait+5000))connect()},5000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-seen>5000)connect()});
 $('set').innerHTML=S.map(([k,n,a,b,s,,,h])=>`<label><span>${n}<output id="o-${k}"></output></span><input id="${k}" type="range" min="${a}" max="${b}" step="${s}"><small>${h}</small></label>`).join('');
