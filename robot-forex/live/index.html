@@ -26,7 +26,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--red)}
 table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
 th{text-align:left;border-bottom:2px solid var(--ink);font-weight:500}td,th{padding:9px 8px 9px 0}td{border-bottom:1px solid var(--line)}td:last-child,th:last-child{text-align:right;padding-right:0;white-space:nowrap}
 td small{display:block}@media(max-width:600px){table{font-size:14px}}
-#pairs button{display:grid;grid-template-columns:86px minmax(0,1fr) 74px;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 0;min-height:56px}
+#pairs button{display:grid;grid-template-columns:78px minmax(0,1fr) 88px;gap:12px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 0;min-height:56px}
 #pairs button[aria-pressed=true]{background:var(--pan);box-shadow:0 0 0 8px var(--pan)}
 #pairs small{display:block;font-weight:400;font-variant-numeric:tabular-nums;line-height:1.3}#pairs .r{text-align:right;font-variant-numeric:tabular-nums}
 .g{position:relative;display:block;height:14px;background:linear-gradient(90deg,var(--buy) 25%,var(--line) 25% 75%,var(--red) 75%)}
@@ -34,10 +34,10 @@ td small{display:block}@media(max-width:600px){table{font-size:14px}}
 #pc{margin-top:10px;background:var(--red)}#pc div{height:16px;background:var(--buy);border-right:3px solid var(--bg);transition:width .4s}#pc p{display:flex;justify-content:space-between;max-width:none;background:var(--bg);padding-top:4px;font-size:20px;font-variant-numeric:tabular-nums}
 #pairs .g+small{margin-top:6px}
 .ck{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:8px;font-weight:700}.ck input{width:24px;height:24px;margin:0;accent-color:var(--red)}input:disabled{opacity:.4}
-.gh{display:grid;grid-template-columns:86px minmax(0,1fr) 74px;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:6px}.gh span:nth-child(2){display:flex;justify-content:space-between}.gh span:last-child{text-align:right}
+.gh{display:grid;grid-template-columns:78px minmax(0,1fr) 88px;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:6px}.gh span:nth-child(2){display:flex;justify-content:space-between}.gh span:last-child{text-align:right}
 #pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 48px}
 </style></head><body>
-<header><h1>Robot forex live</h1><p>15 perechi valutare cu preț real, în timp real. Robotul tranzacționează singur și încearcă să iasă pe profit, cu bani virtuali.</p></header>
+<header><h1>Robot forex live</h1><p>15 perechi valutare cu preț real, în timp real. Buget virtual: 10 $. Robotul cumpără singur și vinde imediat ce e pe profit.</p></header>
 <section style="padding-top:0">
 <div class="now"><div><small>Cont virtual</small><b id="bal">…</b><span id="chg"></span></div><div><small id="pn">EUR/USD acum</small><b id="px">…</b><small id="net">Se conectează…</small></div></div>
 <svg id="chart" hidden role="img" aria-label="Graficul perechii alese, cu cumpărările și vânzările robotului"></svg>
@@ -45,15 +45,16 @@ td small{display:block}@media(max-width:600px){table{font-size:14px}}
 <p id="stat" role="status" style="margin-top:12px;font-weight:500"></p>
 <div class="bar"><button class="main" id="on">Pauză</button><button id="zero">Ia-o de la zero</button><button id="cg">Arată graficul</button></div>
 </section>
-<section><h2>Toate perechile</h2><div class="gh"><small>Pereche</small><span><small>cumpără</small><small>vinde</small></span><span><small>Câștig</small></span></div><div id="pairs"></div><p style="margin-top:10px"><small>Atinge o pereche ca să-i vezi prețul și semnalul sus. Procentul arată cât de puternic e semnalul față de media prețului. Nu este șansa de câștig.</small></p></section>
 <section><h2>Rezultatul până acum</h2><div id="nums"></div></section>
+<section><h2>Toate perechile</h2><div class="gh"><small>Pereche</small><span><small>cumpără</small><small>vinde</small></span><span><small>Câștig</small></span></div><div id="pairs"></div><p style="margin-top:10px"><small>Atinge o pereche ca să-i vezi prețul și semnalul sus. Procentul arată cât de puternic e semnalul față de media prețului. Nu este șansa de câștig.</small></p></section>
+
 <section><h2>Reglează robotul</h2><label style="display:block;margin-bottom:10px">Strategie <select id="mode"><option value="ieftin">Micro tranzacții</option><option value="trend">Urmează trendul</option></select></label><p style="margin-bottom:12px"><small>Micro tranzacțiile decid la fiecare secundă și vând imediat ce sunt pe plus, după spread. Trendul merge în direcția prețului, în sus sau în jos, cu decizii la o oră.</small></p><label>Decide o dată la <select id="iv"><option value="1">1 secundă</option><option value="2">2 secunde</option><option value="5">5 secunde</option><option value="10">10 secunde</option><option value="30">30 secunde</option><option value="60">1 minut</option><option value="300">5 minute</option><option value="900">15 minute</option><option value="3600">1 oră</option></select></label><label class="ck"><input id="only" type="checkbox"> Vinde doar pe profit</label><p><small>Perechile pe minus rămân cumpărate până își revin, oricât durează. Pierderea lor se vede la „în perechile pe minus”.</small></p><div id="set" style="margin-top:12px"></div></section>
 <section><h2>Testează setările pe trecut</h2><p>Rulează aceeași strategie pe istoricul deja încărcat, pentru toate perechile. La 1 oră înseamnă ultimele 30 de zile.</p><div class="bar"><button id="test">Rulează testul</button></div><p id="bt" role="status" style="margin-top:12px"></p></section>
 <section><h2>Ultimele tranzacții</h2><table><thead><tr><th>Deschis<th>Închis<th>De ce<th>Câștig</thead><tbody id="log"></tbody></table></section>
 <section><p><small>Contul rămâne salvat în acest browser. La 1–30 de secunde, robotul lucrează doar cât pagina e deschisă pe ecran; de la 1 minut în sus, recuperează ce a pierdut (la 1 minut, cel mult circa 12 ore). Prețurile vin de la bursa Kraken; perechile fără dolar sunt calculate din prețurile față de dolar și pot diferi puțin de cele ale unui broker. Yenul lipsește, pentru că acolo se tranzacționează prea rar. Simularea include spreadul, dar nu și swapul sau alunecarea prețului. Nu se trimit ordine reale.</small></p><p style="margin-top:12px"><a href="../cripto/">Deschide robotul pentru criptomonede</a></p><p style="margin-top:12px"><a href="../">Vezi și testul pe 10 luni din trecut, cu EUR/USD</a></p></section>
 <script>
 {
-const $=i=>document.getElementById(i),START=1000,PIP=1e-4,KEY='fxlive2',com=(v,n)=>v.toFixed(n).replace('.',',');
+const $=i=>document.getElementById(i),START=10,PIP=1e-4,KEY='fxlive2',com=(v,n)=>v.toFixed(n).replace('.',',');
 // Fiecare moneda are un singur pret, in dolari; orice pereche este raportul a doua monede.
 const LEG={'EUR/USD':['EUR',0],'GBP/USD':['GBP',0],'AUD/USD':['AUD',0],'USD/CHF':['CHF',1],'USD/CAD':['CAD',1]},CUR=['EUR','GBP','AUD','CHF','CAD'];
 const PAIRS=['EURUSD','GBPUSD','AUDUSD','USDCHF','USDCAD','EURGBP','EURCHF','EURCAD','EURAUD','GBPCHF','GBPCAD','GBPAUD','AUDCAD','AUDCHF','CADCHF'].map(n=>({n,b:n.slice(0,3),q:n.slice(3),name:n.slice(0,3)+'/'+n.slice(3),x:n.includes('USD')?1:2}));
@@ -61,8 +62,8 @@ const BY=Object.fromEntries(PAIRS.map(p=>[p.n,p]));
 const S=[['win','Media ultimelor prețuri',10,100,5,20,v=>v+'','Cu cât e mai mare, cu atât robotul tranzacționează mai rar.'],
 ['pct','Tranzacționează de la',70,99,1,93,v=>v+'%','Procentul de cumpărare sau vânzare la care robotul acționează singur. Mai mic înseamnă mai multe tranzacții.'],
 ['stop','Oprire pierdere',2,100,1,10,v=>v+' pips','Se folosește doar când „Vinde doar pe profit” este oprit.'],
-['tp','Profit la vânzare',.1,20,.1,.5,v=>com(v,1)+' pips','Câștigul minim, după spread, la care vinde pe profit.'],
-['units','Mărimea tranzacției',100,10000,100,1000,v=>v.toLocaleString('ro-RO')+' $','1.000 $ înseamnă circa 0,08–0,15 $ pe pip.'],
+['tp','Vinde la un profit de',.1,20,.1,.3,v=>com(v,1)+' pips','Câștigul, după spread, la care vinde imediat.'],
+['units','Mărimea tranzacției',1,300,1,20,v=>v+' $','Bugetul e de 10 $. Tot ce ține deodată nu trece de 30 de ori contul (levier 30).'],
 ['max','Câte perechi deodată',1,15,1,15,v=>v+'','Cu cât sunt mai multe, cu atât riști mai mult în același timp.'],
 ['spread','Spread',0,3,.1,1,v=>com(v,1)+' pips','Costul simulat al brokerului. La perechile fără dolar se dublează.']];
 // Procentul: cat de neobisnuit e pretul fata de media lui (curba normala). Nu e sansa de castig.
@@ -77,13 +78,14 @@ try{
   else if(v&&v.A&&Array.isArray(v.A.T)){Object.assign(P,v.P);Object.assign(A,v.A);A.T=A.T.map(t=>({...t,n:'EURUSD',cost:t.sp*PIP*Math.abs(t.pl/((t.bp-t.ap)||1))}));A.pos=v.A.pos?{EURUSD:v.A.pos}:{}}
 }catch{}
 // Setarile de pornire ale fiecarei strategii. Cele pentru trend au iesit cel mai bine in testul pe 2017-2018.
-function preset(m){Object.assign(P,m==='trend'?{mode:m,sec:3600,win:12,pct:98,stop:80}:{mode:'ieftin',sec:1,win:20,pct:90,stop:10,tp:.1,only:true})}
+function preset(m){Object.assign(P,m==='trend'?{mode:m,sec:3600,win:12,pct:98,stop:80,units:20}:{mode:'ieftin',sec:1,win:20,pct:80,stop:10,tp:.3,units:20,only:true})}
 const trend=()=>P.mode==='trend',only=()=>P.only&&!trend(),dir=o=>o.d||1;
 if(!BY[P.sel])P.sel='EURUSD';
 if(P.v!==3){P.max=15;if(P.k)P.pct=Math.max(70,Math.min(99,Math.round(phi(P.k)*100)));P.v=3}
 if(P.v!==4){P.sec=5;P.only=true;A.last=0;P.v=4}
 if(P.v!==5){preset('trend');A.last=0;P.v=5}
-if(P.v!==6){preset('ieftin');A.last=0;P.v=6}setK();
+if(P.v!==6){preset('ieftin');A.last=0;P.v=6}
+if(P.v!==7){try{localStorage.setItem(KEY+'-vechi',JSON.stringify(A))}catch{}A=fresh();preset('ieftin');P.v=7}setK();
 const fast=()=>P.sec<60;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({P,A}))}catch{}};
 let L={},M={},G=null,got=new Set(),dirty=false,born={},ws=null,seen=0,gen=0,wait=3000;
@@ -106,7 +108,7 @@ const ONE={o:1,h:1,l:1,c:1};
 function cd(p,j){const b=p.b==='USD'?ONE:G.v[p.b][j],q=p.q==='USD'?ONE:G.v[p.q][j],o=b.o/q.o,c=b.c/q.c;
   return p.x===1?{o,c,h:b.h/q.l,l:b.l/q.h}:{o,c,h:Math.max(o,c),l:Math.min(o,c)}}
 const cl=(p,j)=>(p.b==='USD'?1:G.v[p.b][j].c)/(p.q==='USD'?1:G.v[p.q][j].c);
-function band(p,j){if(j<P.win-1)return null;let s=0,q=0;for(let i=j-P.win+1;i<=j;i++)s+=cl(p,i);s/=P.win;for(let i=j-P.win+1;i<=j;i++)q+=(cl(p,i)-s)**2;const d=Math.sqrt(q/P.win);return{m:s,b:P.k*d,z:(d?(cl(p,j)-s)/d:0)*(trend()?-1:1)}}
+function band(p,j){const w=fast()?Math.min(P.win,j+1):P.win;if(j<w-1||w<5)return null;let s=0,q=0;for(let i=j-w+1;i<=j;i++)s+=cl(p,i);s/=w;for(let i=j-w+1;i<=j;i++)q+=(cl(p,i)-s)**2;const d=Math.sqrt(q/w);return{m:s,b:P.k*d,z:(d?(cl(p,j)-s)/d:0)*(trend()?-1:1)}}
 function sell(p,t,px,why,j){const o=A.pos[p.n],r=usdOf(p.q,j),pl=dir(o)*(px-o.p)*o.u*r;A.T.push({d:dir(o),pc:o.pc,n:p.n,a:o.t,ap:o.p,b:t,bp:px,why,cost:o.sp*PIP*o.u*r,pl});A.cash+=pl;delete A.pos[p.n];if(A.T.length>2000)A.T.shift()}
 // Fiecare lumanare inchisa e judecata o singura data; ordinul se executa la inceputul urmatoarei.
 function step(bt){
@@ -130,10 +132,10 @@ function step(bt){
       if(!w){if(b.z<-P.k)buy.push([b.z,p]);else if(trend()&&b.z>P.k)buy.push([b.z,p])}
       else{const x=at(p)-dir(w)*h;
         if(trend()){if(dir(w)*b.z>0)sell(p,T,x,'Trend terminat',J)}
-        else if(b.z>P.k&&(!only()||x>w.p))sell(p,T,x,'Vinde '+side(b.z)[1]+'%',J)}
+        else if(b.z>P.k&&!only())sell(p,T,x,'Vinde '+side(b.z)[1]+'%',J)}
     }
     for(const[z,p]of buy.sort((x,y)=>Math.abs(y[0])-Math.abs(x[0]))){
-      if(Object.keys(A.pos).length>=P.max)break;
+      if(Object.keys(A.pos).length>=P.max||Object.keys(A.pos).reduce((s,n)=>s+A.pos[n].u*usdOf(BY[n].b,j+1),0)+P.units>30*A.cash)break;
       const d=z<0?1:-1,px=at(p)+d*half(p);A.pos[p.n]={t:fast()?Date.now():G.t[j+1],d,p:px,s:px-d*P.stop*PIP,u:P.units/usdOf(p.b,j+1),sp:P.spread*p.x,pc:side(z)[1]};
     }
   }
@@ -147,8 +149,9 @@ function sample(){
   last=t;for(const c of CUR){const v=M[c].v,k=L[c].get(t);if(k){k.c=v;k.h=Math.max(k.h,v);k.l=Math.min(k.l,v)}else L[c].set(t,{t,o:v,h:v,l:v,c:v})}
   got=new Set(CUR);dirty=true;
 }
-function tick(){if(!live())return;let ch=false;for(const n in A.pos){const p=BY[n],o=A.pos[n],d=dir(o),v=mid(p)-d*half(p);if(only()?d*(v-o.p)>=P.tp*PIP:d*(v-o.s)<=0){sell(p,Date.now(),v,only()?'Profit':'Oprire pierdere');ch=true}}if(ch)save()}
-const usd=v=>v.toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2})+' $',sg=v=>(v>=0?'+':'−')+usd(Math.abs(v));
+function tick(){if(!live())return;let ch=false;for(const n in A.pos){const p=BY[n],o=A.pos[n],d=dir(o),v=mid(p)-d*half(p);if(only()?d*(v-o.p)>=P.tp*PIP:d*(v-o.s)<=0){sell(p,Date.now(),v,only()?'Profit':'Oprire pierdere');ch=true}}
+  if(ch)save()}
+const usd=v=>v.toLocaleString('ro-RO',{minimumFractionDigits:4,maximumFractionDigits:4})+' $',sg=v=>(v>=0?'+':'−')+usd(Math.abs(v));
 const hm=t=>new Date(t).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit',...(fast()?{second:'2-digit'}:{})}),dur=m=>m<9e4?Math.round(m/1000)+' s':m<54e5?Math.round(m/6e4)+' min':com(m/36e5,1)+' ore',when=t=>new Date(t).toLocaleDateString('ro-RO',{day:'numeric',month:'short'})+', '+hm(t);
 const has=()=>CUR.every(c=>M[c]),fl=p=>{const o=A.pos[p.n];return o&&has()?dir(o)*(mid(p)-dir(o)*half(p)-o.p)*o.u*usdOf(p.q):0};
 function chart(){
@@ -174,7 +177,7 @@ function show(){
   for(const t of T)sum[t.n]=(sum[t.n]||0)+t.pl;
   $('pn').textContent=p.name+' acum';$('px').textContent=has()?com(mid(p),5):'…';
   $('bal').textContent=usd(e);$('chg').textContent=sg(e-START);$('chg').className=e<START?'bad':'';
-  $('stat').textContent=(A.on?'':'Pauză: nu cumpără și nu vinde, dar oprirea pierderii rămâne activă. ')+(open.length?'Ține '+open.length+(open.length>1?' perechi: ':' pereche: ')+open.map(n=>BY[n].name).join(', ')+'.':!A.on?'':fast()&&(!G||G.t.length<=P.win)?`Adună prețuri: ${G?G.t.length:0} din ${P.win+1}.`:trend()?'Așteaptă un trend clar.':'Așteaptă un preț ieftin.')+(o?` ${p.name} ${dir(o)>0?'cumpărat':'vândut'} la ${com(o.p,5)}, rezultat ${sg(fl(p))}.`:'')+(A.gap?' O parte din timpul cât pagina a fost închisă nu a putut fi recuperată.':'');
+  $('stat').textContent=(A.on?'':'Pauză: nu cumpără și nu vinde, dar oprirea pierderii rămâne activă. ')+(open.length?'Ține '+open.length+(open.length>1?' perechi: ':' pereche: ')+open.map(n=>BY[n].name).join(', ')+'.':!A.on?'':fast()&&(!G||G.t.length<6)?'Pornește în câteva secunde.':trend()?'Așteaptă un trend clar.':'Așteaptă un preț ieftin.')+(o?` ${p.name} ${dir(o)>0?'cumpărat':'vândut'} la ${com(o.p,5)}, rezultat ${sg(fl(p))}.`:'')+(A.gap?' O parte din timpul cât pagina a fost închisă nu a putut fi recuperată.':'');
   $('on').textContent=A.on?'Pauză':'Reia';
   for(const x of PAIRS){const r=ROW[x.n],[a,g,c]=r.children,h=A.pos[x.n],b=G&&band(x,G.t.length-1),v=(sum[x.n]||0)+fl(x);
     r.setAttribute('aria-pressed',x.n===P.sel);a.lastChild.textContent=has()?com(mid(x),5):'…';
