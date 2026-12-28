@@ -2,7 +2,7 @@
 <html lang="ro"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Insula Aburului</title>
-<meta name="claude:search" content="Joc 3D de construit orașe în browser, în limba română, plasat în secolul al XIX-lea. Construiești case, drumuri și lanțuri de producție pe o insulă, faci comerț cu vapoare, crești populația din țărani în meșteri și ingineri, cumperi a doua insulă și ridici Turnul de Fier. City builder, strategie economică, telefon și PC.">
+<meta name="claude:search" content="Joc 3D de construit orașe în browser, în limba română. Începi o colonie în Pax Romana, cu forum, terme, templu și amfiteatru, apoi orașul trece prin secole până în anul 1800, cu fabrici, vapoare și Turnul de Fier. City builder, strategie economică cu lanțuri de producție, telefon și PC.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Vollkorn+SC:wght@700;900&display=swap">
 <style>
 :root{color-scheme:dark;--p:#133b40f5;--p2:#1f5358;--cr:#fbf0d9;--cu:#e0854a;--ok:#9fd67a;--bad:#ff8a70}
@@ -66,9 +66,12 @@ svg.i{width:22px;height:22px;flex:none;vertical-align:-5px}
 .scr{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:5vh 20px 6vh;background:linear-gradient(#0f4a5599,#0f4a5500 35%,#0c2f34f2 85%)}
 .scr h1{font-weight:900;font-size:clamp(50px,13vw,104px);text-shadow:0 4px 0 #8f3d17,0 8px 24px #0007}
 .scr div{display:grid;gap:12px;justify-items:center;max-width:460px}.scr p{margin:0;font-size:18px}.scr button{font-size:20px;padding:11px 30px;min-width:240px}
+body.roma{--p:#4a1c20f5;--p2:#743033;--cu:#d9a441}body.roma #goods span{background:#2c0f12}
+#ep{justify-content:center;gap:18px;background:#0b0c12d9}#ep h1{font-variant-numeric:tabular-nums}
 #win{justify-content:center;gap:22px;background:#0c2f34e0}
 </style>
-<div id="menu" class="scr"><h1>Insula<br>Aburului</h1><div><p id="mt">Pornești cu un port și câteva scânduri. Fă din insulă un oraș industrial și ridică Turnul de Fier.</p><button class="go" id="cont" hidden>Continuă orașul</button><button class="go" id="neu">Oraș nou</button><button id="snd">Sunet: pornit</button></div></div>
+<div id="menu" class="scr"><h1>Insula<br>Aburului</h1><div><p id="mt">Începe în Pax Romana, ridică un amfiteatru și du-ți orașul până în anul 1800.</p><button class="go" id="cont" hidden>Continuă orașul</button><button class="go" id="neu">Oraș nou</button><button id="snd">Sunet: pornit</button></div></div>
+<div id="ep" class="scr" hidden><h1 id="ey">100</h1><div><p id="et">Pax Romana se încheie. Secolele trec peste oraș...</p><button class="go" id="eb" hidden>Intră în anul 1800</button></div></div>
 <div id="win" class="scr" hidden><h1>Turnul de Fier</h1><div><p id="wt"></p><button class="go" id="wc">Continuă să construiești</button></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -77,7 +80,7 @@ const $=i=>document.getElementById(i),T3=window.THREE,TAU=Math.PI*2,clamp=(v,a,b
 if(!T3)$('mt').textContent='Jocul nu s-a putut încărca. Verifică internetul și deschide pagina din nou.';
 
 /* ---------- Date ---------- */
-const IC={ // iconițe desenate 24x24
+const IC={ ulei:'<path fill="#c9b13a" d="M9 2h6v4q5 4 3 11l-3 5H9l-3-5Q4 10 9 6z"/><path fill="#7d8f2a" d="M7 12h10l-1 5-2 3h-4l-2-3z"/>',marmura:'<path fill="#f4f0e8" d="M3 8l6-4h12v12l-6 5H3z"/><path stroke="#b9b2a8" stroke-width="1.5" fill="none" d="M3 8h12v13M15 8l6-4M6 11l4 4 1 4"/>', // iconițe desenate 24x24
  lemn:'<path fill="#b9794a" d="M2 9h15v7H2z"/><circle cx="17.500" cy="12.500" r="4" fill="#e9c08d"/><circle cx="17.500" cy="12.500" r="1.600" fill="#b9794a"/>',
  scanduri:'<path fill="#e2b06b" d="M2 6h20v4H2zM2 11h20v4H2zM2 16h20v4H2z"/>',
  peste:'<path fill="#8fd0e6" d="M2 12q8-9 15 0l5-5v10l-5-5q-7 9-15 0"/><circle cx="7" cy="11" r="1.200" fill="#133"/>',
@@ -94,7 +97,7 @@ const IC={ // iconițe desenate 24x24
  ceasuri:'<circle cx="12" cy="13" r="8.500" fill="#e9c25a"/><circle cx="12" cy="13" r="6" fill="#fff8e6"/><path stroke="#333" stroke-width="2" fill="none" d="M12 9v4l3 2M12 2v3"/>',
  bani:'<circle cx="12" cy="12" r="9" fill="#f0c24a"/><circle cx="12" cy="12" r="5.500" fill="none" stroke="#a8741c" stroke-width="2"/>'};
 const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const GN={lemn:['Lemn',6],scanduri:['Scânduri',14],peste:['Pește',10],lana:['Lână',12],haine:['Haine',28],lut:['Lut',7],caramizi:['Cărămizi',20],grau:['Grâu',12],paine:['Pâine',34],minereu:['Minereu',16],carbune:['Cărbune',16],otel:['Oțel',60],cafea:['Cafea',48],ceasuri:['Ceasuri',150]};
+const GN={lemn:['Lemn',6],scanduri:['Scânduri',14],peste:['Pește',10],lana:['Lână',12],haine:['Haine',28],lut:['Lut',7],caramizi:['Cărămizi',20],grau:['Grâu',12],paine:['Pâine',34],minereu:['Minereu',16],carbune:['Cărbune',16],otel:['Oțel',60],cafea:['Cafea',48],ceasuri:['Ceasuri',150],ulei:['Ulei de măsline',26],marmura:['Marmură',24]};
 const TN=[['Țărani','#e9b872',10],['Meșteri','#7fc4e8',20],['Ingineri','#e88ab0',30]];
 // nevoi: consum pe minut și bani pe minut pentru o casă plină
 const ND=[{peste:[.3,7],haine:[.2,8]},{peste:[.3,8],haine:[.25,11],paine:[.25,17]},{haine:[.25,12],paine:[.3,20],cafea:[.25,26],ceasuri:[.1,34]}];
@@ -111,20 +114,43 @@ const BD={
  caramidar:{n:'Cărămidărie',g:'prod',s:2,c:{bani:300,scanduri:8},w:[20,0],up:9,r:5,i:{lut:1},o:'caramizi',un:[0,80],d:'Arde lutul în cărămizi.'},
  grau:{n:'Lan de grâu',g:'prod',s:3,c:{bani:250,scanduri:4},w:[15,0],up:6,r:3,o:'grau',un:[1,1],d:'Dă grâu pentru brutărie.'},
  brutar:{n:'Brutărie',g:'prod',s:2,c:{bani:450,scanduri:6,caramizi:6},w:[20,1],up:14,r:3,i:{grau:1},o:'paine',un:[1,1],d:'Coace pâine pentru meșteri.'},
- mina:{n:'Mină de fier',g:'prod',s:2,c:{bani:700,scanduri:10,caramizi:10},w:[25,1],up:14,r:3,o:'minereu',dep:2,un:[1,100],d:'Se pune pe piatra ruginie, lângă munte.'},
- carbuni:{n:'Mină de cărbune',g:'prod',s:2,c:{bani:600,scanduri:10,caramizi:8},w:[20,1],up:12,r:3,o:'carbune',dep:3,un:[1,100],d:'Doar pe Insula de Est, pe pământul negru.'},
- otelarie:{n:'Oțelărie',g:'prod',s:3,c:{bani:1200,scanduri:12,caramizi:20},w:[30,1],up:24,r:3,i:{minereu:1,carbune:1},o:'otel',un:[1,100],d:'Topește minereu cu cărbune.'},
- cafea:{n:'Plantație de cafea',g:'prod',s:3,c:{bani:500,scanduri:8},w:[15,0],up:8,r:2.500,o:'cafea',isl:2,un:[1,100],d:'Crește doar pe Insula de Est.'},
- ceas:{n:'Ceasornicărie',g:'prod',s:3,c:{bani:2000,caramizi:20,otel:12},w:[40,2],up:36,r:1.500,i:{otel:1,scanduri:1},o:'ceasuri',un:[2,1],d:'Marfă scumpă, foarte bună de vândut.'},
+ mina:{n:'Mină de fier',g:'prod',e:1,s:2,c:{bani:700,scanduri:10,caramizi:10},w:[25,1],up:14,r:3,o:'minereu',dep:2,un:[1,100],d:'Se pune pe piatra ruginie, lângă munte.'},
+ carbuni:{n:'Mină de cărbune',g:'prod',e:1,s:2,c:{bani:600,scanduri:10,caramizi:8},w:[20,1],up:12,r:3,o:'carbune',dep:3,un:[1,100],d:'Doar pe Insula de Est, pe pământul negru.'},
+ otelarie:{n:'Oțelărie',g:'prod',e:1,s:3,c:{bani:1200,scanduri:12,caramizi:20},w:[30,1],up:24,r:3,i:{minereu:1,carbune:1},o:'otel',un:[1,100],d:'Topește minereu cu cărbune.'},
+ cafea:{n:'Plantație de cafea',g:'prod',e:1,s:3,c:{bani:500,scanduri:8},w:[15,0],up:8,r:2.500,o:'cafea',isl:2,un:[1,100],d:'Crește doar pe Insula de Est.'},
+ ceas:{n:'Ceasornicărie',g:'prod',e:1,s:3,c:{bani:2000,caramizi:20,otel:12},w:[40,2],up:36,r:1.500,i:{otel:1,scanduri:1},o:'ceasuri',un:[2,1],d:'Marfă scumpă, foarte bună de vândut.'},
  piata:{n:'Piață',g:'serv',s:3,c:{bani:250,scanduri:8},up:10,ra:9,d:'Toate casele au nevoie de una aproape.'},
  depozit:{n:'Depozit',g:'serv',s:2,c:{bani:200,scanduri:10},up:4,d:'Încă 30 de locuri pentru fiecare marfă. Atelierele legate de el merg ca lângă port.'},
  scoala:{n:'Școală',g:'serv',s:3,c:{bani:700,scanduri:10,caramizi:12},up:20,ra:11,un:[1,1],d:'Cerută de meșteri și de ingineri.'},
- teatru:{n:'Teatru',g:'serv',s:3,c:{bani:2200,caramizi:25,otel:15},up:40,ra:13,un:[2,1],d:'Cerut de ingineri.'},
- turn:{n:'Turnul de Fier',g:'serv',s:3,c:{bani:20000,caramizi:60,otel:70,ceasuri:15},up:0,un:[2,90],d:'Monumentul care îți aduce victoria.'},
+ teatru:{n:'Teatru',g:'serv',e:1,s:3,c:{bani:2200,caramizi:25,otel:15},up:40,ra:13,un:[2,1],d:'Cerut de ingineri.'},
+ turn:{n:'Turnul de Fier',g:'serv',e:1,s:3,c:{bani:20000,caramizi:60,otel:70,ceasuri:15},up:0,un:[2,90],d:'Monumentul care îți aduce victoria.'},
+ presa:{n:'Livadă de măslini',g:'prod',e:0,s:3,c:{bani:350,scanduri:8},w:[15,0],up:8,r:3,o:'ulei',un:[1,1],d:'Presează măsline și dă ulei pentru cetățeni.'},
+ cariera:{n:'Carieră de marmură',g:'prod',e:0,s:2,c:{bani:500,scanduri:10,caramizi:6},w:[20,1],up:12,r:4,o:'marmura',dep:2,un:[1,20],d:'Se pune pe piatra ruginie, lângă munte.'},
+ templu:{n:'Templu',g:'serv',e:0,s:3,c:{bani:800,scanduri:8,caramizi:10,marmura:12},up:15,ra:12,un:[1,20],d:'Cerut de cetățeni.'},
+ amfi:{n:'Amfiteatru',g:'serv',e:0,s:4,c:{bani:5000,scanduri:40,caramizi:40,marmura:45},up:0,un:[1,60],d:'Marea construcție a Romei. După ea, orașul trece prin secole până în 1800.'},
  port:{n:'Port',g:'',s:3,c:{},up:0,d:'Toată marfa ajunge aici. Leagă atelierele de el prin drumuri.'}};
+// cele două epoci: 0 = Pax Romana, 1 = anul 1800
+let era=0;
+const ERA={TN:[[['Plebei','#e9b872',10],['Cetățeni','#d98a6a',20],['Patricieni','#e88ab0',30]],TN.slice()],ND:[[{peste:[.3,7],haine:[.2,8]},{peste:[.3,8],haine:[.25,11],paine:[.25,15],ulei:[.2,14]},{}],ND.slice()],SV:[[['piata'],['piata','scoala','templu'],['piata']],SV.slice()]};
+const NM={casa:['Casă','Casă','Locuință pentru 10 plebei. Mai târziu o poți avansa.'],piata:['Forum','Piață'],scoala:['Terme','Școală','Băile publice, cerute de cetățeni.'],croitor:['Țesătorie','Croitorie','Face tunici din lână.'],depozit:['Horreum (depozit)','Depozit'],brutar:['Brutărie','Brutărie','Coace pâine pentru cetățeni.']};
+for(const k in NM)NM[k][3]=BD[k].d;
+const E1G=['minereu','carbune','otel','cafea','ceasuri'],inEra=k=>BD[k].e===undefined||BD[k].e==era;
+function setEra(e){era=e;TN.splice(0,3,...ERA.TN[e]);ND.splice(0,3,...ERA.ND[e]);SV.splice(0,3,...ERA.SV[e]);for(const k in NM){BD[k].n=NM[k][e];BD[k].d=e?NM[k][3]:NM[k][2]||NM[k][3]}GN.haine[0]=e?'Haine':'Tunici';BD.amfi.up=e?-150:0;BD.amfi.n=e?'Ruinele amfiteatrului':'Amfiteatru';BD.amfi.d=e?'Vizitatorii aduc 150 de bani pe minut.':'Marea construcție a Romei. După ea, orașul trece prin secole până în 1800.';BD.templu.up=e?0:15;sup={};if(document.body)document.body.classList.toggle('roma',!e);if(typeof eraGfx=='function')eraGfx()}
 const UPC=[{bani:60,scanduri:3,caramizi:4},{bani:250,caramizi:6,otel:4}];
 const ISL={bani:2500,scanduri:25};
 const cnt=t=>B.filter(b=>b.t==t).length,tier=k=>B.filter(b=>b.t=='casa'&&b.l>=k).length;
+const C2_=(...k)=>k.reduce((a,t)=>a+Math.min(1,cnt(t)),0);
+const OBR=[['Lemn pentru colonie','Ateliere → Tăietor de lemne, lângă copaci. Drumul se face singur până la port.',()=>cnt('forestier'),1,150],
+ ['Fă scânduri','Construiește un Gater. Scândurile îți trebuie la orice clădire.',()=>cnt('gater'),1,200],
+ ['Primii coloniști','Pune 5 case lângă drum. Oamenii lucrează și plătesc.',()=>cnt('casa'),5,200],
+ ['Pâinea mării','Pune o Pescărie pe țărm.',()=>cnt('pescar'),1,200],
+ ['Forumul','Construiește un Forum lângă case.',()=>cnt('piata'),1,250],
+ ['Tunici din lână','Ajungi la 60 de plebei, apoi fă o Fermă de oi și o Țesătorie.',()=>C2_('oi','croitor'),2,400],
+ ['Cărămidă romană','Ajungi la 80 de plebei, apoi fă o Lutărie și o Cărămidărie.',()=>C2_('lutarie','caramidar'),2,500],
+ ['Cetățeni ai Romei','Apasă pe o casă plină și avanseaz-o. Fă asta cu 3 case.',()=>tier(1),3,500],
+ ['Pâine, ulei și băi','Fă un Lan de grâu, o Brutărie, o Livadă de măslini și Terme.',()=>C2_('grau','brutar','presa','scoala'),4,900],
+ ['Marmură și templu','Fă o Carieră de marmură, apoi un Templu lângă case.',()=>C2_('cariera','templu'),2,900],
+ ['Amfiteatrul','Ajungi la 60 de cetățeni și ridică Amfiteatrul. El încheie Pax Romana.',()=>cnt('amfi'),1,1500]];
 const OB=[['Taie lemne','Ateliere → Tăietor de lemne, lângă copaci. Drumul se face singur până la port.',()=>cnt('forestier'),1,150],
  ['Fă scânduri','Construiește un Gater. Scândurile îți trebuie la orice clădire.',()=>cnt('gater'),1,200],
  ['Adu oameni','Pune 5 case lângă drum. Oamenii lucrează și plătesc.',()=>cnt('casa'),5,200],
@@ -184,15 +210,16 @@ function autoRoad(b){if(b.ok)return 0;const from=new Int32Array(N).fill(-2),q=[]
 function add(t,x,z,o={}){const b={id:nid++,t,x,z,r:0,l:0,p:t=='casa'?2:0,k:1,pr:0,run:false,ef:1,born:0,...o};B.push(b);for(const [a,c] of tiles(t,x,z)){occ[ix(a,c)]=b.id;tree[ix(a,c)]=0}return b}
 function face(b){let best=null;if(b.t=='port')b.r=0;else if(BD[b.t].sea){const n=[0,0,0,0];for(const [x,z,s] of rim(b.t,b.x,b.z))if(!ty[ix(x,z)])n[s]++;for(const [a,c] of tiles(b.t,b.x,b.z))if(!ty[ix(a,c)]){if(c>b.z)n[0]++;else n[2]++;if(a>b.x)n[1]++;else n[3]++}b.r=n.indexOf(Math.max(...n))}
  else{for(const [x,z,s] of rim(b.t,b.x,b.z))if(occ[ix(x,z)]==-1){best=s;break}b.r=best??0}}
-function build(t,x,z){const e=can(t,x,z);if(e){toast(e);S.no();return null}if(!unl(t)){toast('Încă nu e deblocat');return null}if(!have(BD[t].c)){toast('Nu ai destule resurse');S.no();return null}
+function build(t,x,z){const e=can(t,x,z);if(e){toast(e);S.no();return null}if(!unl(t)||!inEra(t)){toast('Încă nu e deblocat');return null}if(!have(BD[t].c)){toast('Nu ai destule resurse');S.no();return null}
  pay(BD[t].c);const b=add(t,x,z);relink();const n=autoRoad(b);face(b);if(n<0)toast('Nu găsesc loc de drum până la port. Trage tu unul.');S.build();if(t=='turn'&&!won)victory();dirty=true;return b}
 function wipe(x,z){const i=ix(x,z),o=occ[i];if(!o)return;if(o==-1){occ[i]=0;relink();S.del();return}const b=B.find(b=>b.id==o);if(!b||b.t=='port'){if(b)toast('Portul nu se poate demola');return}
  for(const [a,c] of tiles(b.t,b.x,b.z))occ[ix(a,c)]=0;B.splice(B.indexOf(b),1);for(const k in BD[b.t].c){const v=Math.floor(BD[b.t].c[k]/2);if(k=='bani')money+=v;else stock[k]=Math.min(cap(),stock[k]+v)}if(sel===b)close();relink();S.del()}
 let capV=60;const cap=()=>capV;
 const needs=b=>{const a=[];for(const g in ND[b.l])a.push([g,sup[b.l+g]??0,GN[g][0]]);for(const s of SV[b.l])a.push([s,b.sv?.[s]?1:0,BD[s].n]);return a};
-const canUp=b=>b.l<2&&b.ok&&b.p>=TN[b.l][2]*.97&&needs(b).every(n=>n[1]>.9);
+const canUp=b=>b.l<1+era&&b.ok&&b.p>=TN[b.l][2]*.97&&needs(b).every(n=>n[1]>.9);
 function upgrade(b){if(!canUp(b))return false;if(!have(UPC[b.l])){toast('Nu ai destule resurse');return false}pay(UPC[b.l]);b.l++;b.born=0;b.p=TN[b.l-1][2]*.8;S.up();dirty=true;return true}
-let svT=0,trading=0;
+let svT=0,trading=0,amT=0;
+function leap(){setEra(1);obj=10;relink();dirty=true}
 function tick(dt){ // dt în secunde de joc
  const m=dt/60;gt+=dt;let inc=0;capV=60+30*cnt('depozit');
  svT-=dt;if(svT<=0){svT=1;const ss=B.filter(b=>BD[b.t].ra&&b.ok);for(const b of B)if(b.t=='casa'){b.sv={};for(const s of ss)if(Math.hypot(s.x+1.5-b.x-1,s.z+1.5-b.z-1)<=BD[s.t].ra)b.sv[s.t]=1}}
@@ -210,10 +237,11 @@ function tick(dt){ // dt în secunde de joc
  trading=0;for(const g in mode_){const p=GN[g][1];if(mode_[g]==1&&stock[g]>20){const q=Math.min(8*m,stock[g]-20);stock[g]-=q;inc+=q/m*p;trading=1}else if(mode_[g]==2&&stock[g]<20&&money>50){const q=Math.min(8*m,20-stock[g]);stock[g]+=q;inc-=q/m*p*2.2;trading=1}}
  money+=inc*m;flow+=(inc-flow)*Math.min(1,dt/3);
  if(money<-500){money=-500}
- const o=OB[obj];if(o&&o[2]()>=o[3]){money+=o[4];toast(`Gata: ${o[0]}. Primești ${o[4]} de bani!`);S.quest();obj++}}
+ const o=(era?OB:OBR)[obj];if(o&&o[2]()>=o[3]){money+=o[4];toast(`Gata: ${o[0]}. Primești ${o[4]} de bani!`);S.quest();obj++}
+ if(!era&&cnt('amfi')&&(amT+=dt)>4){amT=0;if(headless)leap();else epoch()}}
 
 /* ---------- Scena ---------- */
-let ren;try{ren=new T3.WebGLRenderer({canvas:$('c'),antialias:devicePixelRatio<2,powerPreference:'high-performance'})}catch(e){$('mt').textContent='Telefonul sau browserul nu poate afișa grafică 3D (WebGL).';throw e}
+let movers=[];let ren;try{ren=new T3.WebGLRenderer({canvas:$('c'),antialias:devicePixelRatio<2,powerPreference:'high-performance'})}catch(e){$('mt').textContent='Telefonul sau browserul nu poate afișa grafică 3D (WebGL).';throw e}
 ren.shadowMap.enabled=true;ren.shadowMap.type=T3.PCFSoftShadowMap;ren.toneMapping=T3.ACESFilmicToneMapping;ren.toneMappingExposure=.9;
 const scene=new T3.Scene();scene.background=new T3.Color(0x9cc4d4);scene.fog=new T3.Fog(0x9cc4d4,60,150);
 const cam=new T3.PerspectiveCamera(34,1,.5,400);
@@ -321,7 +349,43 @@ const GEO={
  port:[bx(3,.14,3,0xa07c56,0,0,0),...[-1.300,0,1.300].flatMap(x=>[0,1.300].map(z=>cy(.1,.1,1.400,0x6b4a32,x,-1.350,z,6))),bx(1.700,.95,1,0xb5563d,-.45,.14,-.85),gab(1.200,.6,1.900,0x3f6b73,-.45,1.090,-.85,Math.PI/2),bx(.5,.65,.05,0x5d3827,-.45,.14,-.33),cy(.28,.36,2,CR,1.050,.14,-.95,10),cy(.36,.36,.3,0xd95b4a,1.050,1.200,-.95,10),cy(.24,.24,.35,0xffe08a,1.050,2.140,-.95,8),[new T3.ConeGeometry(.36,.4,8),0xd95b4a,1.050,2.690,-.95],bx(.1,1.500,.1,WD,.9,.14,.7),bx(.1,.1,1.300,WD,.9,1.550,1.050),bx(.4,.35,.4,0xd0a068,-.9,.14,.5),bx(.35,.35,.35,0xc08a52,-.45,.14,.7),cy(.18,.18,.4,0xa06a40,-1,.14,1.050,8)]};
 GEO.carbuni=GEO.mina.map((p,i)=>i==0?base(2,0x4a4646):i==1?[p[0],0x4d4a4c,...p.slice(2)]:p);
 GEO.piata.push(...crate(-.4,.05,1.1),...crate(.45,.05,-.5,.2,.8),...barrel(.35,.05,1.2),...barrel(-.3,.05,-1.25));GEO.depozit.push(...crate(-.4,.05,.72,.22,.5),...barrel(.8,.05,.45));GEO.port.push(...crate(-1.2,.14,.55,.26),...crate(-.75,.14,1.1,.24,.7),...barrel(.35,.14,.4),...barrel(.5,.14,.55),...barrel(.4,.14,1.15));
-const CH={gater:[[.6,1.5,-.6]],caramidar:[[.68,2,-.55]],otelarie:[[.75,3,-1.15],[-.1,3.3,-1.15],[-.95,3,-1.15]],ceas:[[1,2.2,-.8]],brutar:[[.4,1.9,-.45]],casa0:[[.35,1.6,-.3]],casa1:[[.45,2.25,-.35]],casa2:[[.55,2.95,-.4]]};
+/* ---------- Epoca romană: clădiri ---------- */
+const MB=0xe8e0cf,OC=0xd9a868,RR=0x8f3a2a,TR=0xb0603c;setL(0,MB,OC,0xe6cfa6);setL(2,TR);setL(11,0x2a201a,0x9a4a2c);
+const cm=(x,z,h,y=.08,r=.06)=>[lit(bx(r*2.8,.05,r*2.8,MB,x,y,z),5),lit([new T3.CylinderGeometry(r*.84,r,h-.1,12),MB,x,y+h/2,z],0),lit(bx(r*2.7,.05,r*2.7,MB,x,y+h-.05,z),5)];
+const rw=(xs,y,z,w=.14,h=.2)=>xs.flatMap(x=>[lit(bx(w+.05,.035,.06,0x9a6a42,x,y+h,z),3),bx(w,h,.03,0x35566b,x,y,z)]);
+const rh=(w,h,d,x,z,o={})=>[bx(w,h,d,o.c??OC,x,.05,z),lit(bx(w+.03,h*.3,d+.03,RR,x,.05,z),0),gab(o.t?d+.25:w+.25,(o.t?d:w)*.24,(o.t?w:d)+.22,TR,x,.05+h,z,o.t?Math.PI/2:0)];
+const amph=(x,y,z,s=1)=>[lit([new T3.SphereGeometry(.07*s,10,8).scale(1,1.5,1),0x9a4a2c,x,y+.12*s,z],11),lit(cy(.025*s,.035*s,.1*s,0x9a4a2c,x,y+.2*s,z,8),11)];
+const cyp=(x,z,s=1)=>[cy(.02,.03,.15,0x6b4a32,x,.05,z,6),lit([new T3.ConeGeometry(.12*s,.95*s,9),0x2f7a3e,x,.1+.52*s,z],6)];
+const ped=(w,h,d,y,z,c=MB)=>{const o=gab.w;gab.w=MB;const g=gab(w,h,d,TR,0,y,z);gab.w=o;return g};
+// corp de rotație cu fața în direcția bună
+function lathe(pts,seg,sx,sz,ang=TAU,st=0){const P=[],q=(p,a)=>[Math.sin(a)*p[0]*sx,p[1],Math.cos(a)*p[0]*sz];for(let i=0;i<pts.length-1;i++)for(let k=0;k<seg;k++){const a=st+k/seg*ang,b=st+(k+1)/seg*ang,A=q(pts[i],a),B2=q(pts[i],b),Cc=q(pts[i+1],b),Dd=q(pts[i+1],a);P.push(...A,...B2,...Cc,...A,...Cc,...Dd)}const g=new T3.BufferGeometry();g.setAttribute('position',new T3.Float32BufferAttribute(P,3));g.computeVertexNormals();return g}
+function arena(ruin){const L=[base(4,0xd8c8a4)],sx=1.86,sz=1.62,seg=32,st=[[1,.05],[1,ruin?1.02:1.5],[.93,ruin?1.02:1.5]];for(let i=0;i<8;i++)st.push([.93-i*.058,1.36-i*.145-(ruin?.3:0)*(1-i/8)],[.872-i*.058,1.36-i*.145-(ruin?.3:0)*(1-i/8)]);st.push([.46,.12],[0,.12]);
+ L.push(lit([lathe(st.slice(0,3),seg,sx,sz),ruin?0xb9a888:0xe0d0ae,0,0,0],5),lit([lathe(st.slice(2,-1),seg,sx,sz),ruin?0xa89c80:0xd6c6a4,0,0,0],5),lit([lathe(st.slice(-2),seg,sx,sz),ruin?GR:0xdcc08a,0,0,0],6));
+ for(let k=0;k<seg;k++){const a=(k+.5)/seg*TAU,ry=Math.atan2(Math.sin(a)/sx,Math.cos(a)/sz),x=Math.sin(a)*sx,z=Math.cos(a)*sz,lv=ruin?(k>6&&k<20?3:2):3;const p=[];for(let l=0;l<lv;l++){const y=.05+l*.48;if(l==2&&ruin)p.push(lit(bx(.33,.5,.12,0xb9a888,0,y,-.05),5));p.push(lit(bx(.17,.25,.03,0x2a201a,0,y+.04,.012),11),lit([new T3.CylinderGeometry(.085,.085,.03,12,1,false,0,TAU),0x2a201a,0,y+.29,.012,Math.PI/2],11),lit(bx(.055,.42,.07,MB,.165,y,.02),5),lit(bx(.36,.055,.09,MB,0,y+.42,.02),5))}
+  if(!ruin&&k%2==0)p.push(cy(.012,.012,.4,0x6b4a32,0,1.5,-.03,6),lit(bx(.16,.13,.012,0x9a3040,.08,1.75,-.03),11));L.push({p,x,y:0,z,ry})}
+ if(ruin)L.push(...[[.3,.2],[-.4,-.1],[.1,-.35]].flatMap(([x,z],i)=>[lit([new T3.CylinderGeometry(.06,.06,.32,10),MB,x,.18,z,Math.PI/2,i*1.3],5)]),...cyp(-1.75,1.7,.9),...cyp(1.75,-1.7,.8));return L}
+gab.w=0xe6cfa6;
+const GR_={
+ casa0:[base(2,GR),...rh(1.25,.68,.95,0,-.28),...door(-.1,.06,.2,WD,.24,.42),...rw([-.44,.36],.32,.205),...rw([-.3,.3],.32,-.765),...[-.55,.55].flatMap(x=>[bx(.05,.62,.05,WD,x,.05,.75)]),bx(1.25,.04,.05,WD,0,.65,.75),...[-.5,-.25,0,.25,.5].map(x=>bx(.035,.035,.6,WD,x,.69,.5)),lit([new T3.IcosahedronGeometry(.17,1).scale(1.6,.4,1),0x3e8f4a,-.35,.74,.5],6),lit([new T3.IcosahedronGeometry(.15,1).scale(1.5,.4,1),0x7a9a4a,.3,.74,.45],6),bx(.55,.07,.25,WD,.1,.2,.5),...amph(.8,.05,.1),...amph(.72,.05,.3,.8),...hedge(-.85,-.2,.12,1.1),...cyp(.82,-.7,.8)],
+ casa1:[base(2,0xd8c8a4),bx(1.75,.85,.5,0xe6cfa6,0,.05,-.65),bx(1.75,.85,.42,0xe6cfa6,0,.05,.6),bx(.45,.85,.9,0xe6cfa6,-.65,.05,0),bx(.45,.85,.9,0xe6cfa6,.65,.05,0),lit(bx(1.78,.26,1.76,RR,0,.05,-.02),0),gab(.72,.2,1.95,TR,0,.9,-.65,Math.PI/2),gab(.62,.18,1.95,TR,0,.9,.6,Math.PI/2),gab(.62,.16,.85,TR,-.65,.88,-.02),gab(.62,.16,.85,TR,.65,.88,-.02),lit(bx(.72,.02,.7,0x5cc0d6,0,.32,-.02),8),lit(bx(.86,.03,.84,MB,0,.29,-.02),5),...[-.55,-.2,.2,.55].flatMap(x=>cm(x,.89,.66)),lit(bx(1.4,.09,.2,MB,0,.74,.87),5),...door(0,.07,.815,0x6d3b2a,.26,.46),...rw([-.38,.38],.4,.815),...rw([-.55,0,.55],.45,-.905),...amph(-.75,.06,.92,.8),...amph(.75,.06,.92,.8)],
+ port:[bx(3,.14,3,0xa07c56),...[-1.3,0,1.3].flatMap(x=>[0,1.3].map(z=>cy(.1,.1,1.4,0x6b4a32,x,-1.35,z,6))),...rh(1.75,.85,.95,-.45,-.85,{t:1}).map((p,i)=>i<2?[p[0],p[1],p[2],p[3]+.09,p[4]]:p),...[-1.15,-.75,-.35,.05].flatMap(x=>cm(x,-.22,.75,.14)),lit(bx(1.5,.08,.24,TR,-.55,.88,-.24),2),lit(bx(.72,.85,.72,MB,1,.14,-.95),5),lit(bx(.54,.7,.54,MB,1,.99,-.95),5),lit(cy(.2,.23,.6,MB,1,1.69,-.95,14),5),lit(bx(.44,.06,.44,MB,1,2.27,-.95),5),lit(cy(.15,.08,.12,0x4a3a2a,1,2.33,-.95,10),7),lit([new T3.ConeGeometry(.1,.26,8),0xffe08a,1,2.56,-.95],8),...amph(-.95,.14,.6,1.1),...amph(-.78,.14,.68,1.1),...amph(-.88,.14,.8,1.1),...crate(-.2,.14,.8,.26),...crate(.1,.14,1.1,.22,.6),bx(.1,1.3,.1,WD,.95,.14,.7),bx(.08,.08,1.1,WD,.95,1.36,1)],
+ piata:[base(3,0xd8c8a4),lit(bx(2.5,.12,.85,MB,0,.08,-.95),5),...[-1.1,-.66,-.22,.22,.66,1.1].flatMap(x=>cm(x,-.62,.85,.2)),bx(2.4,.85,.45,0xe6cfa6,0,.2,-1.1),lit(bx(2.55,.1,.85,MB,0,1.05,-.9),5),{p:[ped(.95,.24,2.65,1.13,0)],x:0,y:0,z:-.9,ry:Math.PI/2},lit(bx(.4,.4,.4,MB,0,.05,.35),5),lit(cy(.1,.13,.85,MB,0,.45,.35,14),5),lit([new T3.SphereGeometry(.07,10,8),0xf0c24a,0,1.4,.35],7),...[[-1.05,.65,0xb5453a],[1.05,.65,0xd0a040],[-1,1.2,0x5a7a8a],[1,1.2,0xb5453a]].flatMap(([x,z,c])=>[bx(.6,.26,.32,WD,x,.05,z),bx(.04,.62,.04,WD,x-.3,.05,z+.18),bx(.04,.62,.04,WD,x+.3,.05,z+.18),lit(bx(.72,.04,.5,c,x,.66,z,0,.2),11),...amph(x-.1,.31,z,.6),...amph(x+.12,.31,z,.6)])],
+ scoala:[base(3,0xcfc8b8),bx(2.5,.95,1.5,0xe6cfa6,0,.05,-.55),lit(bx(2.56,.12,1.56,MB,0,.95,-.55),5),lit([new T3.SphereGeometry(.68,20,10,0,TAU,0,Math.PI/2),TR,-.45,1.07,-.55],2),lit([new T3.SphereGeometry(.4,18,9,0,TAU,0,Math.PI/2),TR,.75,1.07,-.6],2),...[-1.05,-.63,-.21,.21,.63,1.05].flatMap(x=>cm(x,.35,.8)),lit(bx(2.4,.1,.36,MB,0,.86,.33),5),...door(0,.07,.21,0x6d3b2a,.3,.52),...rw([-.8,-.42,.42,.8],.4,.21,.18,.26),lit(bx(1.9,.05,.85,MB,0,.06,.95),5),lit(bx(1.65,.02,.62,0x5cc0d6,0,.1,.95),8),...pot(1.05,1,-1,BR),...cyp(-1.3,1.25),...cyp(1.3,1.25)],
+ templu:[base(3,0xd8c8a4),lit(bx(2.1,.14,2.6,MB,0,.05,-.1),5),lit(bx(1.95,.14,2.4,MB,0,.19,-.12),5),lit(bx(1.3,.09,.3,MB,0,.05,1.3),5),bx(1.15,1.15,1.5,0xefe6d4,0,.33,-.35),...[-.8,-.27,.27,.8].flatMap(x=>[...cm(x,.92,1.15,.33,.075),...cm(x,-1.2,1.15,.33,.075)]),...[-.67,-.14,.39].flatMap(z=>[...cm(-.8,z,1.15,.33,.075),...cm(.8,z,1.15,.33,.075)]),lit(bx(1.95,.14,2.4,MB,0,1.48,-.13),5),ped(2.05,.5,2.5,1.62,-.13),lit(bx(.34,.7,.04,0x6d3b2a,0,.34,.42),3),lit([new T3.CylinderGeometry(.14,.14,.03,16),0xf0c24a,0,1.82,1.1,Math.PI/2],7),lit(bx(.24,.3,.24,MB,0,.05,1.38),5),...cyp(-1.25,.9,1.1),...cyp(1.25,.9,1.1),...cyp(-1.25,-.9,1.1),...cyp(1.25,-.9,1.1)],
+ depozit:[base(2,0xb09a72),...rh(1.65,.85,1.15,0,-.25,{t:1}),...[-.5,0,.5].flatMap(x=>[lit(bx(.32,.55,.03,0x5d3827,x,.05,.34),3),lit(bx(.42,.06,.08,MB,x,.6,.34),5)]),...[0,1,2,3,4].flatMap(i=>amph(-.7+i*.17,.05,.65+(i%2)*.12)),...crate(.55,.05,.72)],
+ croitor:[base(2,0xb9a884),...rh(1.4,.8,.95,0,-.3,{t:1}),...door(.4,.06,.18),...rw([-.4,0],.35,.185),bx(.05,.75,.05,WD,-.7,.05,.6),bx(.05,.75,.05,WD,.1,.05,.6),bx(.9,.04,.04,WD,-.3,.78,.6),lit(bx(.32,.5,.02,0xefe6d4,-.5,.28,.6),11),lit(bx(.32,.45,.02,0x9a3040,-.12,.33,.6),11),cy(.16,.18,.2,ST,.6,.05,.65,12),lit(cy(.14,.14,.03,0x9a3040,.6,.24,.65,12),11)],
+ gater:[base(2,DG),...[-.8,.8].flatMap(x=>[-.75,.1].map(z=>bx(.08,.75,.08,WD,x,.05,z))),gab(1.15,.3,1.85,TR,0,.8,-.32,Math.PI/2),bx(1.4,.14,.3,0xd9ab6a,.05,.3,-.3),bx(.08,.28,.25,WD,-.5,.05,-.3),bx(.08,.28,.25,WD,.5,.05,-.3),lit(bx(.03,.6,.22,0xc8d0d2,0,.2,-.3,0,0,.25),7),...[0,1,2].map(i=>bx(.8,.07,.3,0xe9c58a,.4,.05+i*.08,.65)),...[0,1,2].map(i=>[new T3.CylinderGeometry(.1,.1,.8,8),0x8a5a38,-.55,.15+(i==2?.17:0),.5+(i==2?.1:i*.2),0,0,Math.PI/2])],
+ forestier:[base(2,DG),...rh(.95,.6,.8,-.35,-.4),...door(-.35,.05,.01,WD,.22,.4),...[0,1,2].map(i=>[new T3.CylinderGeometry(.12,.12,.9,9),0x8a5a38,.55,.18+(i==2?.2:0),-.35+(i==2?.13:i*.26),0,0,Math.PI/2]),cy(.17,.19,.24,0xc99a62,.5,.05,.55,10),bx(.04,.4,.04,WD,.5,.28,.55,0,.3),lit(bx(.14,.1,.03,0xc8d0d2,.5,.62,.66),7)],
+ pescar:[bx(1.9,.12,1.9,0x9c7450),...[-.85,.85].flatMap(x=>[-.8,0,.8].map(z=>cy(.07,.07,1.2,0x6b4a32,x,-1.1,z,6))),...rh(.95,.6,.75,-.35,-.45),...door(-.35,.1,-.06,WD,.2,.38),bx(.05,.8,.05,WD,.7,.12,.6),bx(.05,.8,.05,WD,.05,.12,.6),bx(.75,.035,.035,WD,.38,.9,.6),lit(bx(.62,.5,.015,0xc9bb8f,.38,.4,.6),9),...amph(.6,.12,-.55),...amph(.75,.12,-.4),...crate(-.55,.12,.6,.22)],
+ brutar:[base(2,0xc2b594),...rh(1.35,.8,1,0,-.3),...door(-.4,.05,.21,WD,.24,.44),bx(.55,.3,.04,0x35566b,.25,.3,.2),bx(.8,.05,.28,WD,.25,.28,.36),...[0,1,2].map(i=>lit([new T3.SphereGeometry(.06,8,6).scale(1,.6,1),0xc98d45,.02+i*.2,.36,.36],11)),lit([new T3.SphereGeometry(.3,14,8,0,TAU,0,Math.PI/2),0xa65a3e,.55,.05,.68],1),...pot(.4,.95,-.45),cy(.13,.17,.26,ST,-.55,.05,.68,12),cy(.17,.12,.14,ST,-.55,.3,.68,12)],
+ caramidar:[base(2,0xb08a68),...[-.8,.1].flatMap(x=>[-.8,0].map(z=>bx(.07,.7,.07,WD,x,.05,z))),gab(1.1,.26,1.15,TR,-.35,.75,-.4),lit([new T3.CylinderGeometry(.32,.45,.85,14),0xa65a3e,.55,.47,-.35],1),lit(bx(.2,.24,.06,0x2a201a,.55,.05,.09),11),...[0,1,2].map(i=>bx(.42,.24,.3,0xd2694a,-.6+i*.52,.05,.65)),...[0,1].map(i=>bx(.42,.2,.3,0xd2694a,-.34+i*.52,.29,.65)),...[0,1,2].flatMap(i=>amph(-.6+i*.2,.05,-.4))]};
+GR_.oi=[base(3,0x86b257),...fence(3),...rh(1,.55,.75,-.75,-.85),...sheepB(.6,.5,.4),...sheepB(-.4,.6,2),...sheepB(.9,-.5,4),...sheepB(.1,1,5.2),...sheepB(.3,-.2,1),...sheepB(-1,.3,3)];
+GR_.grau=[base(3,0xd9a93a),...[...Array(8)].map((_,i)=>bx(2.7,.3,.2,i%2?0xf0c750:0xe2b43e,0,.05,-1.25+i*.33)),...rh(.8,.55,.65,-.9,-.95)];
+GR_.lutarie=[base(2,0xb87048),bx(1.2,.03,1.1,0x8f4f30,.2,.08,.2),...rh(.7,.5,.55,-.55,-.6),lit([new T3.ConeGeometry(.45,.5,9),0xc98058,.5,.33,-.5],10),...amph(-.2,.1,.6),...amph(.05,.1,.7),...amph(.3,.1,.6)];
+GEO.presa=[base(3,0x8fb35c),...rh(1.1,.7,.8,-.75,-.9),...door(-.75,.05,-.49),cy(.32,.36,.2,ST,.55,.05,-.85,16),lit([new T3.CylinderGeometry(.2,.2,.14,16),ST,.55,.4,-.85,0,0,Math.PI/2],5),bx(.9,.05,.05,WD,.75,.42,-.85),...[[-1,.2],[-.2,.2],[.6,.2],[-1,1],[-.2,1],[.6,1],[1.2,.6]].flatMap(([x,z],i)=>[cy(.035,.06,.35,0x6b4a32,x,.05,z,7),lit([new T3.IcosahedronGeometry(.27,1).scale(1.1,.85,1),i%2?0x7a9a4a:0x5f9a45,x,.56,z],6),lit([new T3.IcosahedronGeometry(.17,1),0x7a9a4a,x+.14,.7,z+.08],6)]),...amph(1.15,.05,-.4),...amph(1.3,.05,-.3),...amph(.98,.05,-.32)];
+GEO.cariera=[base(2,0xb9b2a4),lit(bx(1.7,.75,.5,0xf1ece2,0,.05,-.7),10),lit(bx(1.1,.45,.45,0xe9e3d6,-.3,.05,-.28),10),lit(bx(.5,1.1,.42,0xf1ece2,.6,.05,-.72),10),...[[.3,.25],[.7,.3],[.5,.65],[-.65,.65]].map(([x,z])=>lit(bx(.3,.24,.26,0xf5f1e8,x,.05,z,.1),0)),bx(.07,1.5,.07,WD,-.2,.05,.2,0,0,.16),bx(.07,1.5,.07,WD,.12,.05,.2,0,0,-.16),bx(.05,.05,1,WD,-.04,1.45,.4),bx(.012,.7,.012,0xc9bb8f,-.04,.75,.85),lit(bx(.28,.2,.24,0xf5f1e8,-.04,.55,.85),0)];
+GEO.templu=GR_.templu;delete GR_.templu;GEO.amfi=arena(true);GR_.amfi=arena(false);gab.w=0xe6d3ab;
+const RCH={brutar:[[.4,1.5,-.45]],caramidar:[[.55,.95,-.35]],scoala:[[1.05,1.55,-1]]},CH={gater:[[.6,1.5,-.6]],caramidar:[[.68,2,-.55]],otelarie:[[.75,3,-1.15],[-.1,3.3,-1.15],[-.95,3,-1.15]],ceas:[[1,2.2,-.8]],brutar:[[.4,1.9,-.45]],casa0:[[.35,1.6,-.3]],casa1:[[.45,2.25,-.35]],casa2:[[.55,2.95,-.4]]};
 const Y0=.4;
 // lipește piesele într-o geometrie cu uv, strat de textură și (la oameni) membre
 function mk(parts,walk){const P=[],C=[],Q=[],UV=[],LY=[],LB=[],CM=[],c=new T3.Color(),n1=new T3.Vector3(),up=new T3.Vector3(0,1,0),t=new T3.Vector3(),b=new T3.Vector3(),v=new T3.Vector3(),one=new T3.Vector3(1,1,1);
@@ -332,10 +396,13 @@ function mk(parts,walk){const P=[],C=[],Q=[],UV=[],LY=[],LB=[],CM=[],c=new T3.Co
    for(let k=0;k<9;k+=3){v.set(p[i+k],p[i+k+1],p[i+k+2]);P.push(v.x,v.y,v.z);Q.push(n[i+k],n[i+k+1],n[i+k+2]);C.push(c.r,c.g,c.b);UV.push(v.dot(t)*us,v.dot(b)*us);LY.push(l);if(walk){LB.push(g0.userData.b||0);CM.push(g0.userData.c||0)}}}}};
  go(parts,new T3.Matrix4());const g=new T3.BufferGeometry(),A=(n,a,s)=>g.setAttribute(n,new T3.Float32BufferAttribute(a,s));A('position',P,3);A('normal',Q,3);A('color',C,3);A('uv2x',UV,2);A('lay',LY,1);if(walk){A('limb',LB,1);A('cm',CM,1)}return g}
 const IM=(g,n,m=mat,sh=true)=>{const i=new T3.InstancedMesh(g,m,n);i.count=0;i.castShadow=sh;i.receiveShadow=true;i.frustumCulled=false;i.setColorAt(0,new T3.Color(1,1,1));i.instanceColor.array.fill(1);scene.add(i);return i};
-const GM={},GG={};for(const k in GEO){GG[k]=mk(GEO[k]);GM[k]=IM(GG[k],k.startsWith('casa')?320:k=='turn'||k=='port'?4:80)}
+const GM={},GG={};for(const k in GEO){GG[k]=mk(GEO[k]);GM[k]=IM(GG[k],k.startsWith('casa')?320:['turn','port','amfi'].includes(k)?4:80)}
+for(const k in GR_){GG['r_'+k]=mk(GR_[k]);GM['r_'+k]=IM(GG['r_'+k],k.startsWith('casa')?320:k=='port'||k=='amfi'?4:80)}
+const gk=g=>!era&&GM['r_'+g]?'r_'+g:g;
 /* străzi: pavaj, borduri, felinare */
 const roadM=IM(mk([[new T3.BoxGeometry(1,.5,1),0xc7b48e,0,-.215,0]]),1800,mat,false),kerbM=IM(mk([lit(bx(1,.09,.21,0xd2c9b6,0,0,.395),5),lit(bx(1,.075,.03,0x9b958a,0,0,.275),5)]),5000,mat,false);
-const lampM=IM(mk([lit(cy(.035,.05,.1,0x2b3230,0,0,0,8),7),lit(cy(.014,.02,.72,0x2b3230,0,.08,0,8),7),lit(bx(.16,.014,.014,0x2b3230,0,.7,0),7),lit([new T3.CylinderGeometry(.055,.035,.12,6),0xffe8b0,0,.86,0],8),lit([new T3.ConeGeometry(.075,.07,6),0x2b3230,0,.955,0],7)]),420);
+const lampA=IM(mk([lit(cy(.035,.05,.1,0x2b3230,0,0,0,8),7),lit(cy(.014,.02,.72,0x2b3230,0,.08,0,8),7),lit(bx(.16,.014,.014,0x2b3230,0,.7,0),7),lit([new T3.CylinderGeometry(.055,.035,.12,6),0xffe8b0,0,.86,0],8),lit([new T3.ConeGeometry(.075,.07,6),0x2b3230,0,.955,0],7)]),420);
+const lampR=IM(mk([lit(bx(.15,.05,.15,0xe8e0cf,0,0,0),5),lit(cy(.035,.05,.42,0xe8e0cf,0,.05,0,10),0),lit(cy(.085,.03,.07,0x5a4326,0,.47,0,10),7),lit([new T3.ConeGeometry(.05,.15,7),0xffe08a,0,.6,0],8)]),420);let lampM=lampA;
 const rad=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'#fff');q.addColorStop(.35,'#ffffff66');q.addColorStop(1,'#fff0');g.fillStyle=q;g.fillRect(0,0,64,64);return new T3.CanvasTexture(c)})();
 const glowM=IM(new T3.PlaneGeometry(3.4,3.4).rotateX(-Math.PI/2),420,new T3.MeshBasicMaterial({map:rad,color:0xffa04a,transparent:true,opacity:0,blending:T3.AdditiveBlending,depthWrite:false}),false);glowM.receiveShadow=false;
 /* copaci și iarbă din cartonașe cu frunze */
@@ -361,7 +428,11 @@ const PEO=[
  [...legs(0x2f2c30),L_(0,0,1,[new T3.CylinderGeometry(.056,.046,.16,10).scale(1,1,.72),0xffffff,0,.27,0]),L_(0,0,1,[new T3.CylinderGeometry(.047,.066,.1,10,1,true).scale(1,1,.75),0xffffff,0,.17,0]),L_(0,0,0,bx(.03,.09,.01,0xf4efe6,0,.25,.036)),...arms(),...head(),L_(0,0,0,cy(.052,.052,.007,0x17161a,0,.415,0,14)),L_(0,0,0,cy(.034,.031,.065,0x17161a,0,.42,0,14))],
  [...legs(0x3a2a22),L_(0,0,1,[new T3.CylinderGeometry(.036,.108,.21,14),0xffffff,0,.122,0]),L_(0,0,1,[new T3.CylinderGeometry(.05,.034,.12,10).scale(1,1,.75),0xffffff,0,.28,0]),L_(0,0,0,cy(.038,.038,.014,0x2b2024,0,.222,0,10)),...arms(.325,.058),...head(.385,0x5a3a22),L_(0,0,0,sphr(.022,0x5a3a22,0,.41,-.034)),L_(0,0,0,cy(.062,.066,.008,0xd8c39a,0,.408,.006,14)),L_(0,0,1,cy(.032,.036,.028,0xffffff,0,.414,.004,12))],
  [...legs(0x5b4a36),L_(0,0,0,[new T3.CylinderGeometry(.056,.05,.17,10).scale(1,1,.74),0xd9ccb2,0,.27,0]),L_(0,0,1,[new T3.CylinderGeometry(.059,.053,.13,10,1,true).scale(1,1,.76),0xffffff,0,.265,0]),...arms(),...head(.395,0x4a3020),L_(0,0,0,cy(.036,.04,.022,0x5e564a,0,.412,-.002,12)),L_(0,0,0,bx(.05,.007,.035,0x5e564a,0,.41,.036)),L_(4,.33,0,[new T3.BoxGeometry(.05,.06,.09),0x7a4c2c,-.066,.155,0])]];
-const PM=PEO.map(p=>{const m=IM(mk(p,true),90,manMat);m.ph=new T3.InstancedBufferAttribute(new Float32Array(90),1);m.geometry.setAttribute('ph',m.ph);return m});
+const ROMP=[
+ [...legs(0xc99a76),L_(0,0,0,[new T3.CylinderGeometry(.05,.08,.25,12).scale(1,1,.8),0xece4d2,0,.225,0]),L_(0,0,1,[new T3.TorusGeometry(.062,.02,6,14),0xffffff,.008,.27,.004,Math.PI/2,.5]),L_(0,0,1,bx(.05,.2,.02,0xffffff,-.035,.13,.052)),...arms(.335,.07),...head(.4,0x4a3524)],
+ [...legs(0xc99a76),L_(0,0,1,[new T3.CylinderGeometry(.04,.085,.3,14),0xffffff,0,.172,0]),L_(0,0,0,[new T3.TorusGeometry(.044,.008,6,14),0xc9a24a,0,.255,0,Math.PI/2]),L_(0,0,0,[new T3.CylinderGeometry(.044,.06,.1,10,1,true),0xe9dfca,0,.31,-.006]),...arms(.325,.06),...head(.388,0x3a2418),L_(0,0,0,sphr(.024,0x3a2418,0,.41,-.034))],
+ [...legs(0xc99a76),L_(0,0,1,[new T3.CylinderGeometry(.052,.068,.2,10).scale(1,1,.76),0xffffff,0,.245,0]),L_(0,0,0,[new T3.TorusGeometry(.052,.008,6,12),0x5a3a22,0,.225,0,Math.PI/2]),...arms(),...head(.395,0x4a3020),L_(4,.33,0,[new T3.SphereGeometry(.035,8,6).scale(1,1.4,1),0x9a4a2c,-.066,.145,0])]];
+const mkP=p=>{const m=IM(mk(p,true),90,manMat);m.ph=new T3.InstancedBufferAttribute(new Float32Array(90),1);m.geometry.setAttribute('ph',m.ph);return m};const PMA=PEO.map(mkP),PMR=ROMP.map(mkP);let PM=PMA;
 const HC=0x6b4630,hl=(b,x,z)=>L_(b,.2,0,[new T3.CylinderGeometry(.026,.015,.21,7),0x5a3a28,x,.105,z]);const wh=(x,z,r=.11)=>[L_(0,0,0,[new T3.TorusGeometry(r,.013,6,18),0x4a3222,x,r,z,0,Math.PI/2]),...[0,1,2].map(i=>L_(0,0,0,[new T3.BoxGeometry(.012,r*1.9,.016),0x6b4a30,x,r,z,i*1.05]))];
 const wo=x=>{x[0].userData.l=3;return x};
 const cartM=IM(mk([L_(0,0,1,[new T3.SphereGeometry(.1,12,9).scale(.8,.92,1.95),0xffffff,0,.265,.36]),L_(0,0,1,[new T3.CylinderGeometry(.038,.066,.2,8),0xffffff,0,.38,.55,.65]),L_(0,0,1,[new T3.SphereGeometry(.045,8,7).scale(.8,.85,1.6),0xffffff,0,.45,.65,.5]),L_(0,0,0,[new T3.BoxGeometry(.018,.17,.03),0x20160f,0,.41,.5,.65]),L_(0,0,0,[new T3.CylinderGeometry(.012,.024,.2,6),0x20160f,0,.25,.155,-.25]),hl(1,.05,.5),hl(2,-.05,.5),hl(2,.05,.22),hl(1,-.05,.22),...[-.095,.095].map(x=>wo(bx(.014,.014,.62,WD,x,.24,.27))),wo(bx(.26,.03,.52,WD,0,.17,-.22)),...[-.13,.13].map(x=>wo(bx(.02,.1,.52,WD,x,.19,-.22))),wo(bx(.26,.1,.02,WD,0,.19,-.47)),...wh(.16,-.08),...wh(-.16,-.08),...wh(.16,-.38),...wh(-.16,-.38),wo(bx(.12,.12,.14,0xd0a068,.05,.2,-.36)),wo(bx(.11,.1,.13,0xc08a52,-.06,.2,-.33)),wo(cy(.05,.05,.13,0xa06a40,.05,.2,-.2,10)),L_(0,0,0,bx(.1,.13,.07,0x4a5a68,0,.29,-.05)),L_(0,0,0,sphr(.033,SK,0,.46,-.05)),L_(0,0,0,cy(.055,.055,.01,0xb79a62,0,.475,-.05,12)),L_(0,0,0,cy(.03,.034,.03,0xb79a62,0,.48,-.05,10))],true),70,horseMat);cartM.ph=new T3.InstancedBufferAttribute(new Float32Array(70),1);cartM.geometry.setAttribute('ph',cartM.ph);
@@ -410,14 +481,17 @@ const mast=(z,h)=>[cy(.018,.032,h,0x6b4a32,0,.2,z,8)],yard=(w,y,z)=>bx(w,.022,.0
 const shipG=mk([hull(.95,.62,3.3,0x33292a),hull(.97,.1,3.34,0xb08a5a),{p:[bx(.62,.03,2.3,0xb98253,0,0,0)],x:0,y:.27,z:-.1},{p:[bx(.5,.34,.75,0xf3e3c0,0,0,0),...win([-.13,.13],.1,.375,.12,.13),lit(bx(.58,.04,.84,0x6d3b2a,0,.34,0),3)],x:0,y:.3,z:-.85},lit(cy(.11,.12,.85,0x2a2a2c,0,.3,-.2,16),7),lit(cy(.122,.122,.14,0xa93b28,0,.85,-.2,16),11),...mast(.75,2.3),...mast(-1.35,1.7),yard(1.25,1.05,.78),yard(1,1.95,.78),...sail(1.15,.86,0,1.5,.8),yard(.8,1.65,-1.33),yard(1,1,-1.33),...sail(.85,.62,0,1.33,-1.31),bx(.03,.03,.9,0x6b4a32,0,.42,1.85,0,-.22),...crate(.15,.29,.3,.2),...crate(-.15,.29,.42,.18),...barrel(.05,.29,1.1)]),boatG=mk([hull(.36,.2,1.05,0x7a4a34),bx(.26,.02,.12,0xb98253,0,.05,-.15),cy(.012,.016,.95,0x6b4a32,0,.02,.12,7),...sail(.42,.6,0,.62,.14),lit([new T3.CylinderGeometry(.04,.045,.13,8),0x3f5f56,0,.13,-.25],11),[new T3.SphereGeometry(.034,8,7),0xd9a27c,0,.235,-.25],cy(.055,.055,.012,0xb79a62,0,.255,-.25,10)]);
 const mS=g=>{const m=new T3.Mesh(g,mat);m.castShadow=true;m.visible=false;scene.add(m);return m};
 const trader=mS(shipG),ferry=mS(shipG),boats=[...Array(10)].map(()=>mS(boatG));
-trader.scale.setScalar(1.25);let trT=0,feT=0;
+trader.scale.setScalar(1.25);
+const galG=mk([hull(.8,.5,3.2,0x7a4a30),hull(.83,.09,3.24,0xa8402e),{p:[bx(.5,.03,2.3,0xb98253,0,0,0)],x:0,y:.2,z:-.1},...mast(.15,1.75),yard(1.5,1.7,.18),...sail(1.4,1.05,0,1.12,.2),...[-.42,0,.42].map(x=>lit(bx(.13,.98,.012,0xa8402e,x,.64,.2+(x?.2:.31)),11)),...[-1,1].flatMap(k=>[...Array(9)].map((_,i)=>[new T3.BoxGeometry(.75,.018,.03),0x8a5a38,k*.68,.02,-1+i*.22,0,k*-.18,k*-.3])),bx(.05,.5,.05,WD,0,.3,-1.45,0,-.4),lit(cy(.04,.02,.1,0xf0c24a,0,.75,-1.62,8),7),...amph(.12,.23,.7),...amph(-.12,.23,.75),...amph(0,.23,.9),...crate(0,.23,-.6,.2)]);
+function eraGfx(){lampA.count=lampR.count=0;lampM=era?lampA:lampR;for(const m of[...PMA,...PMR])m.count=0;PM=era?PMA:PMR;trader.geometry=era?shipG:galG;movers=[];dirty=true}
+let trT=0,feT=0;
 /* selecție */
 const gMat=new T3.MeshLambertMaterial({vertexColors:true,transparent:true,opacity:.75}),ghost=new T3.Mesh(GG.casa0,gMat);ghost.visible=false;scene.add(ghost);
 const pad=new T3.Mesh(new T3.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T3.MeshBasicMaterial({color:0x7dff7a,transparent:true,opacity:.45,depthTest:false}));pad.visible=false;pad.renderOrder=5;scene.add(pad);
 const circ=new T3.Mesh(new T3.RingGeometry(.975,1,64).rotateX(-Math.PI/2),new T3.MeshBasicMaterial({color:0xfff3c0,transparent:true,opacity:.9,depthTest:false}));circ.visible=false;circ.renderOrder=5;scene.add(circ);
 
 /* mișcare pe drumuri */
-let movers=[],smoke=[];
+let smoke=[];
 function path(b){const from=new Map(),q=[];for(const [x,z] of rim(b.t,b.x,b.z)){const i=ix(x,z);if(net[i]&&!from.has(i)){from.set(i,-1);q.push(i)}}const goal=new Set();for(const p of B)if(p.t=='port'||p.t=='depozit')for(const [x,z] of rim(p.t,p.x,p.z))goal.add(ix(x,z));
  for(let h=0;h<q.length&&h<700;h++){const i=q[h];if(goal.has(i)){const a=[];for(let k=i;k>=0;k=from.get(k))a.push(k);return a.reverse()}for(const j of[i-1,i+1,i-W,i+W])if(net[j]&&!from.has(j)){from.set(j,i);q.push(j)}}}
 const cart=b=>{if(headless||movers.filter(m=>!m.p).length>45)return;const a=path(b);if(a&&a.length>1)movers.push({a,t:0,v:.95,e:R()})};
@@ -431,15 +505,15 @@ function audio(){if(AC){AC.resume();return}try{AC=new (window.AudioContext||webk
 function tone(f,t,v=.2,ty='triangle',at=0,f2=f){if(!AC||mute||headless)return;const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime+at;o.type=ty;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f2,n+t);g.gain.setValueAtTime(.0001,n);g.gain.linearRampToValueAtTime(v,n+.015);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(mas);o.start(n);o.stop(n+t+.02)}
 const S={build(){tone(180,.12,.4,'square',0,90);tone(240,.1,.3,'square',.09,120)},no(){tone(160,.2,.25,'sawtooth',0,110)},del(){tone(130,.25,.35,'sawtooth',0,50)},up(){[0,4,7].forEach((n,i)=>tone(440*2**(n/12),.3,.2,'triangle',i*.08))},quest(){[0,4,7,12].forEach((n,i)=>tone(392*2**(n/12),.45,.22,'triangle',i*.1))}};
 let mt=0,mb=0;const CHD=[[0,4,7],[-3,0,4],[-7,-3,0],[-5,-1,2]];
-function music(dt){if(!AC||mute)return;mt-=dt;if(mt>0)return;mt=.42;const b=mb++,c=CHD[Math.floor(b/12)%4],f=n=>262*2**(n/12);if(b%3==0)tone(f(c[0]-12),.7,.13,'sine');else{tone(f(c[1]),.25,.035);tone(f(c[2]),.25,.035)}if(R()<.45)tone(f(c[R()*3|0]+12*(R()<.3?2:1)),.6,.05,'triangle')}
+function music(dt){if(!AC||mute)return;mt-=dt;if(mt>0)return;mt=.42;const b=mb++;if(!era){const q=[0,2,3,5,7,10],f=n=>196*2**(n/12);if(b%4==0)tone(f(b%16<8?-12:-17),1.1,.1,'triangle');if(R()<.6)tone(f(q[R()*6|0]+(R()<.4?12:0)),.7,.07,'triangle');return}const c=CHD[Math.floor(b/12)%4],f=n=>262*2**(n/12);if(b%3==0)tone(f(c[0]-12),.7,.13,'sine');else{tone(f(c[1]),.25,.035);tone(f(c[2]),.25,.035)}if(R()<.45)tone(f(c[R()*3|0]+12*(R()<.3?2:1)),.6,.05,'triangle')}
 
 /* ---------- Joc nou, salvare ---------- */
 const KEY='insula-aburului';let playing=false,headless=false,dirty=true,speed=1,sel=null,tool=null,gx=0,gz=0,gOn=false;
-function fresh(s){gen(s);B=[];nid=1;own2=false;stock={};for(const g in GN)stock[g]=0;stock.scanduri=50;stock.peste=15;money=2500;mode_={};obj=0;PK=[0,0,0];POP=[0,0,0];sup={};won=false;flow=0;gt=0;movers=[];add('port',...ports[1]);for(let q=1;q<5;q++)occ[ix(ports[1][0]+1,ports[1][1]-q)]=-1;capV=60;relink();terrain();dirty=true;C.x=C1[0];C.z=ports[1][1]-3;C.d=30;C.a=0}
-function buyIsl(){if(own2||!have(ISL))return;pay(ISL);own2=true;add('port',...ports[2],{r:0});for(let q=1;q<4;q++)occ[ix(ports[2][0]+1,ports[2][1]-q)]=-1;relink();$('hop').hidden=false;S.quest();toast('Insula de Est e a ta! Marfa trece cu vaporul între insule.');goIsl(2)}
-const dump=()=>({v:1,seed,own2,stock,money,mode_,obj,PK,won,gt,road:[...occ.keys()].filter(i=>occ[i]==-1),b:B.map(b=>[b.t,b.x,b.z,b.r,b.l,Math.round(b.p*10)/10,b.off?1:0])});
+function fresh(s,e=0){setEra(e);amT=0;gen(s);B=[];nid=1;own2=false;stock={};for(const g in GN)stock[g]=0;stock.scanduri=50;stock.peste=15;money=2500;mode_={};obj=0;PK=[0,0,0];POP=[0,0,0];sup={};won=false;flow=0;gt=0;movers=[];add('port',...ports[1]);for(let q=1;q<5;q++)occ[ix(ports[1][0]+1,ports[1][1]-q)]=-1;capV=60;relink();terrain();dirty=true;C.x=C1[0];C.z=ports[1][1]-3;C.d=30;C.a=0}
+function buyIsl(){if(!era||own2||!have(ISL))return;pay(ISL);own2=true;add('port',...ports[2],{r:0});for(let q=1;q<4;q++)occ[ix(ports[2][0]+1,ports[2][1]-q)]=-1;relink();$('hop').hidden=false;S.quest();toast('Insula de Est e a ta! Marfa trece cu vaporul între insule.');goIsl(2)}
+const dump=()=>({v:2,era,seed,own2,stock,money,mode_,obj,PK,won,gt,road:[...occ.keys()].filter(i=>occ[i]==-1),b:B.map(b=>[b.t,b.x,b.z,b.r,b.l,Math.round(b.p*10)/10,b.off?1:0])});
 function store(){if(!playing||headless)return;try{localStorage.setItem(KEY,JSON.stringify(dump()))}catch(e){}}
-function load(o){fresh(o.seed);for(const [x,z] of[ports[1]])for(const [a,c] of tiles('port',x,z))occ[ix(a,c)]=0;occ.forEach((v,i)=>{if(v==-1)occ[i]=0});B=[];own2=o.own2;Object.assign(stock,o.stock);money=o.money;mode_=o.mode_||{};obj=o.obj;PK=o.PK;won=o.won;gt=o.gt||0;for(const i of o.road){occ[i]=-1;tree[i]=0}for(const [t,x,z,r,l,p,f] of o.b)if(BD[t])add(t,x,z,{r,l,p,off:!!f,born:9});relink();$('hop').hidden=!own2}
+function load(o){fresh(o.seed,o.era??1);for(const [x,z] of[ports[1]])for(const [a,c] of tiles('port',x,z))occ[ix(a,c)]=0;occ.forEach((v,i)=>{if(v==-1)occ[i]=0});B=[];own2=o.own2;Object.assign(stock,o.stock);money=o.money;mode_=o.mode_||{};obj=o.obj;PK=o.PK;won=o.won;gt=o.gt||0;for(const i of o.road){occ[i]=-1;tree[i]=0}for(const [t,x,z,r,l,p,f] of o.b)if(BD[t])add(t,x,z,{r,l,p,off:!!f,born:9});relink();$('hop').hidden=!own2}
 let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 addEventListener('pagehide',store);document.addEventListener('visibilitychange',()=>{if(document.hidden)store()});
 
@@ -450,19 +524,19 @@ let tab=null,ls='';
 function close(){tab=null;tool=null;sel=null;gOn=false;$('list').hidden=$('info').hidden=$('x').hidden=true;ls='';for(const b of $('tabs').children)b.classList.remove('on')}
 $('x').onclick=close;
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t,same=tab==t;close();if(same)return;tab=t;b.classList.add('on');if(t=='road'){tool='road';toast('Trage cu degetul ca să faci drum. Cu două degete muți harta.')}else if(t=='del'){tool='del';toast('Apasă pe ce vrei să demolezi')}else if(t=='home')pick('casa');ui(true)};
-function pick(t){if(!unl(t)){const u=BD[t].un;toast(`Se deblochează la ${u[1]} ${TN[u[0]][0].toLowerCase()}`);return}tool=t;gOn=false;ghost.geometry=GG[t=='casa'?'casa0':t];const p=ray(SW/2,SH*.45);if(p)setG(p.x,p.z);ls='';ui(true);toast(coarse?'Apasă pe hartă ca să alegi locul, apoi încă o dată ca să construiești':'Click ca să construiești, Esc ca să ieși')}
+function pick(t){if(!unl(t)){const u=BD[t].un;toast(`Se deblochează la ${u[1]} ${TN[u[0]][0].toLowerCase()}`);return}tool=t;gOn=false;ghost.geometry=GG[gk(t=='casa'?'casa0':t)];const p=ray(SW/2,SH*.45);if(p)setG(p.x,p.z);ls='';ui(true);toast(coarse?'Apasă pe hartă ca să alegi locul, apoi încă o dată ca să construiești':'Click ca să construiești, Esc ca să ieși')}
 const coarse=matchMedia('(pointer:coarse)').matches;
 $('list').onclick=e=>{const b=e.target.closest('button');if(b)pick(b.dataset.k)};
 function setG(x,z){const s=sz(tool);gx=Math.round(x-s/2);gz=Math.round(z-s/2);gOn=true}
 function ui(force){const n=v=>Math.floor(v).toLocaleString('ro-RO');
- $('r1').innerHTML=`<span>${ic('bani')}<b>${n(money)}</b><small class="${flow<0?'neg':''}">${flow<0?'':'+'}${Math.round(flow)}/min</small></span>`+TN.map((t,i)=>i&&!PK[i]&&obj<8?'':`<span title="${t[0]}"><i style="background:${t[1]}"></i>${Math.round(POP[i])} <small class="${WK[i]>POP[i]+1?'neg':''}">${SW<600?['țăr.','meșt.','ing.'][i]:t[0].toLowerCase()}${WK[i]>POP[i]+1?(SW<600?' −':', lipsesc ')+Math.ceil(WK[i]-POP[i]):''}</small></span>`).join('');
+ $('r1').innerHTML=`<span>${ic('bani')}<b>${n(money)}</b><small class="${flow<0?'neg':''}">${flow<0?'':'+'}${Math.round(flow)}/min</small></span>`+TN.map((t,i)=>i&&!PK[i]&&(!era||obj<8)?'':`<span title="${t[0]}"><i style="background:${t[1]}"></i>${Math.round(POP[i])} <small class="${WK[i]>POP[i]+1?'neg':''}">${SW<600?['țăr.','meșt.','ing.'][i]:t[0].toLowerCase()}${WK[i]>POP[i]+1?(SW<600?' −':', lipsesc ')+Math.ceil(WK[i]-POP[i]):''}</small></span>`).join('');
  const sl=$('goods').scrollLeft;$('goods').innerHTML=Object.keys(GN).filter(g=>stock[g]>0||['lemn','scanduri','peste'].includes(g)||B.some(b=>BD[b.t].o==g)).map(g=>`<span class="${stock[g]>=capV-.5?'full':stock[g]<1?'zero':''}" title="${GN[g][0]}">${ic(g)}${Math.floor(stock[g])}</span>`).join('');$('goods').scrollLeft=sl;
- const o=OB[obj];$('obj').innerHTML=o?`<b>${o[0]} (${Math.min(o[3],Math.floor(o[2]()))}/${o[3]})</b>${objO?`<span>${o[1]}</span>`:''}`:'<b>Insula e a ta. Construiește liber!</b>';
+ const o=(era?OB:OBR)[obj];$('obj').innerHTML=o?`<b>${o[0]} (${Math.min(o[3],Math.floor(o[2]()))}/${o[3]})</b>${objO?`<span>${o[1]}</span>`:''}`:'<b>Insula e a ta. Construiește liber!</b>';
  $('x').hidden=!(tab=='port'||sel);
- if(tab=='home'||tab=='prod'||tab=='serv'){const ks=Object.keys(BD).filter(k=>BD[k].g==tab);const h=ks.map(k=>{const d=BD[k],u=unl(k);return`<button data-k="${k}" class="${tool==k?'on':''}" ${u?'':'style="opacity:.55"'}><b>${d.n}</b>${u?cost(d.c)+`<em>${d.w?`${d.w[0]} ${TN[d.w[1]][0].toLowerCase()}, `:''}${d.up?d.up+' bani/min. ':''}${d.i?Object.keys(d.i).map(g=>GN[g][0]).join(' + ')+' → '+GN[d.o][0]:d.d}</em>`:`<em>Se deblochează la ${d.un[1]} ${TN[d.un[0]][0].toLowerCase()}</em>`}</button>`}).join('');if(h!=ls){const s=$('list').scrollLeft;$('list').innerHTML=h;$('list').scrollLeft=s;ls=h}$('list').hidden=false}
- else if(tab=='port'){const h=`<h3>Comerț</h3><p>Vapoarele vând ce trece de 20 de bucăți sau îți cumpără până la 20.</p>`+(own2?'':`<div class="row"><button class="go" data-a="isl" ${have(ISL)&&PK[1]>=100?'':'disabled'}>Cumpără Insula de Est ${cost(ISL)}</button></div><p>${PK[1]>=100?'Acolo găsești cărbune și cafea.':'Se deblochează la 100 de meșteri. Acolo găsești cărbune și cafea.'}</p>`)+Object.keys(GN).map(g=>`<div class="tr"><span>${ic(g)} ${GN[g][0]} ${Math.floor(stock[g])}</span><div><button data-g="${g}" data-m="0" class="${!mode_[g]?'on':''}">Nimic</button><button data-g="${g}" data-m="1" class="${mode_[g]==1?'on':''}">Vinde ${GN[g][1]}</button><button data-g="${g}" data-m="2" class="${mode_[g]==2?'on':''}">Ia ${Math.round(GN[g][1]*2.2)}</button></div></div>`).join('');show(h)}
- else if(sel){const b=sel,d=BD[b.t];let h;if(b.t=='casa'){const t=TN[b.l];h=`<h3>Casă de ${t[0].toLowerCase()}</h3><p>${Math.round(b.p)} din ${t[2]} locuitori${b.ok?'':'. <b class="n">Nu are drum!</b>'}</p><p class="need">${needs(b).map(q=>`<span class="${q[1]>.9?'y':'n'}">${GN[q[0]]?ic(q[0]):''} ${q[2]} ${q[1]>.9?'✓':'✗'}</span>`).join('')}</p><div class="row">${b.l<2?`<button class="go" data-a="up" ${canUp(b)&&have(UPC[b.l])?'':'disabled'}>Fă-i ${TN[b.l+1][0].toLowerCase()} ${cost(UPC[b.l])}</button>`:''}<button data-a="del">Demolează</button></div>${b.l<2&&!canUp(b)?'<p>Ca să o avansezi, casa trebuie să fie plină și să aibă tot ce îi trebuie.</p>':b.l<2?`<p>Atenție: pierzi ${t[2]} ${t[0].toLowerCase()} care lucrează.</p>`:''}`}
-  else h=`<h3>${d.n}</h3><p>${d.d}</p>`+(d.r?`<p><b class="${b.ef>.75?'y':'n'}">Merge la ${Math.round(b.ef*100)}%</b>${b.why?'. '+b.why:''}${b.t=='forestier'&&b.k<.9?'. Prea puțini copaci în jur':''}</p><p>${d.i?Object.keys(d.i).map(g=>ic(g)+GN[g][0]).join(' + ')+' → ':''}${ic(d.o)}${GN[d.o][0]}, până la ${d.r}/min</p>`:'')+(d.up?`<p>Întreținere ${d.up} bani/min</p>`:'')+`<div class="row">${d.r?`<button data-a="off">${b.off?'Pornește':'Oprește'}</button>`:''}${b.t=='port'?'<button class="go" data-a="port">Deschide comerțul</button>':'<button data-a="del">Demolează</button>'}</div>`;show(h)}
+ if(tab=='home'||tab=='prod'||tab=='serv'){const ks=Object.keys(BD).filter(k=>BD[k].g==tab&&inEra(k));const h=ks.map(k=>{const d=BD[k],u=unl(k);return`<button data-k="${k}" class="${tool==k?'on':''}" ${u?'':'style="opacity:.55"'}><b>${d.n}</b>${u?cost(d.c)+`<em>${d.w?`${d.w[0]} ${TN[d.w[1]][0].toLowerCase()}, `:''}${d.up>0?d.up+' bani/min. ':''}${d.i?Object.keys(d.i).map(g=>GN[g][0]).join(' + ')+' → '+GN[d.o][0]:d.d}</em>`:`<em>Se deblochează la ${d.un[1]} ${TN[d.un[0]][0].toLowerCase()}</em>`}</button>`}).join('');if(h!=ls){const s=$('list').scrollLeft;$('list').innerHTML=h;$('list').scrollLeft=s;ls=h}$('list').hidden=false}
+ else if(tab=='port'){const h=`<h3>Comerț</h3><p>Vapoarele vând ce trece de 20 de bucăți sau îți cumpără până la 20.</p>`+(!era?'<p>Insula de Est se deschide după Pax Romana.</p>':own2?'':`<div class="row"><button class="go" data-a="isl" ${have(ISL)&&PK[1]>=100?'':'disabled'}>Cumpără Insula de Est ${cost(ISL)}</button></div><p>${PK[1]>=100?'Acolo găsești cărbune și cafea.':'Se deblochează la 100 de meșteri. Acolo găsești cărbune și cafea.'}</p>`)+Object.keys(GN).filter(g=>era||!E1G.includes(g)).map(g=>`<div class="tr"><span>${ic(g)} ${GN[g][0]} ${Math.floor(stock[g])}</span><div><button data-g="${g}" data-m="0" class="${!mode_[g]?'on':''}">Nimic</button><button data-g="${g}" data-m="1" class="${mode_[g]==1?'on':''}">Vinde ${GN[g][1]}</button><button data-g="${g}" data-m="2" class="${mode_[g]==2?'on':''}">Ia ${Math.round(GN[g][1]*2.2)}</button></div></div>`).join('');show(h)}
+ else if(sel){const b=sel,d=BD[b.t];let h;if(b.t=='casa'){const t=TN[b.l];h=`<h3>Casă de ${t[0].toLowerCase()}</h3><p>${Math.round(b.p)} din ${t[2]} locuitori${b.ok?'':'. <b class="n">Nu are drum!</b>'}</p><p class="need">${needs(b).map(q=>`<span class="${q[1]>.9?'y':'n'}">${GN[q[0]]?ic(q[0]):''} ${q[2]} ${q[1]>.9?'✓':'✗'}</span>`).join('')}</p><div class="row">${b.l<1+era?`<button class="go" data-a="up" ${canUp(b)&&have(UPC[b.l])?'':'disabled'}>Fă-i ${TN[b.l+1][0].toLowerCase()} ${cost(UPC[b.l])}</button>`:''}<button data-a="del">Demolează</button></div>${b.l<1+era&&!canUp(b)?'<p>Ca să o avansezi, casa trebuie să fie plină și să aibă tot ce îi trebuie.</p>':b.l<1+era?`<p>Atenție: pierzi ${t[2]} ${t[0].toLowerCase()} care lucrează.</p>`:''}`}
+  else h=`<h3>${d.n}</h3><p>${d.d}</p>`+(d.r?`<p><b class="${b.ef>.75?'y':'n'}">Merge la ${Math.round(b.ef*100)}%</b>${b.why?'. '+b.why:''}${b.t=='forestier'&&b.k<.9?'. Prea puțini copaci în jur':''}</p><p>${d.i?Object.keys(d.i).map(g=>ic(g)+GN[g][0]).join(' + ')+' → ':''}${ic(d.o)}${GN[d.o][0]}, până la ${d.r}/min</p>`:'')+(d.up>0?`<p>Întreținere ${d.up} bani/min</p>`:'')+`<div class="row">${d.r?`<button data-a="off">${b.off?'Pornește':'Oprește'}</button>`:''}${b.t=='port'?'<button class="go" data-a="port">Deschide comerțul</button>':'<button data-a="del">Demolează</button>'}</div>`;show(h)}
  else $('info').hidden=true}
 function show(h){$('info').hidden=false;if(h!=ls){const s=$('info').scrollTop;$('info').innerHTML=h;$('info').scrollTop=s;ls=h}}
 $('info').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(b.dataset.g)mode_[b.dataset.g]=+b.dataset.m;if(a=='isl')buyIsl();if(a=='up'&&sel)upgrade(sel);if(a=='off')sel.off=!sel.off;if(a=='del'){wipe(sel.x,sel.z);close()}if(a=='port'){close();tab='port'}ui(true)};
@@ -477,6 +551,9 @@ function menu(){close();hud(false);$('menu').hidden=false;sure=false;$('neu').te
 function begin(){audio();$('menu').hidden=true;hud(true);playing=true;C.d=SW<SH?34:30;ui(true)}
 $('cont').onclick=()=>begin();
 $('neu').onclick=()=>{if((saved||gt)&&!sure){sure=true;$('neu').textContent='Sigur? Orașul vechi se pierde';return}fresh(1+Math.floor(R()*9999));$('hop').hidden=true;saved=1;begin();store()};
+let epT=0;function epoch(){close();store();playing=false;hud(false);$('eb').hidden=true;$('ep').hidden=false;$('et').textContent='Pax Romana se încheie. Secolele trec peste oraș...';epT=.001;S.quest()}
+function epTick(dt){epT+=dt;const k=clamp((epT-.8)/5,0,1);tod=(tod+dt*(k>0&&k<1?.35:0))%1;$('ey').textContent=Math.round(100+1700*k*k*(3-2*k));if(k>.5&&!era)leap();if(k>=1){epT=0;tod=.1;$('ey').textContent='1800';$('et').textContent='Casele s-au schimbat, amfiteatrul a rămas ruină. Acum începe epoca aburului: fier, cărbune și o insulă nouă.';$('eb').hidden=false;$('eb').focus()}}
+$('eb').onclick=()=>{$('ep').hidden=true;hud(true);playing=true;ui(true);store();S.quest()};
 function victory(){won=true;S.quest();if(headless)return;$('wt').textContent=`Ai ridicat Turnul de Fier după ${Math.round(gt/60)} minute de joc, într-un oraș cu ${Math.round(POP[0]+POP[1]+POP[2])} de oameni.`;setTimeout(()=>$('win').hidden=false,2200)}$('wc').onclick=()=>$('win').hidden=true;
 
 /* ---------- Cameră și atingeri ---------- */
@@ -505,7 +582,7 @@ addEventListener('keydown',e=>{key[e.code]=1;if(!playing)return;if(e.code=='Esca
 const cc=new T3.Color();
 function put(m,i,x,y,z,ry=0,s=1,sy=s){D.position.set(x,y,z);D.rotation.set(0,ry,0);D.scale.set(s,sy,s);D.updateMatrix();m.setMatrixAt(i,D.matrix)}
 const fin=(m,n)=>{m.count=n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true};
-function rebuild(){const k={};let anim=false;for(const b of B){const g=b.t=='casa'?'casa'+b.l:b.t,m=GM[g],i=k[g]||0;if(i>=m.instanceMatrix.count)continue;k[g]=i+1;const s=sz(b.t),q=Math.min(1,b.born/.35),e=q<1?q*(1.7-.7*q):1;if(q<1)anim=true;put(m,i,b.x+s/2,BD[b.t].sea||b.t=='port'?.32:Y0,b.z+s/2,b.r*Math.PI/2,1,Math.max(.05,e));const v=b.t=='casa'?((b.id*37)%7-3)*.05:0,u=b.t=='casa'?((b.id*53)%5-2)*.05:0;m.setColorAt(i,cc.setRGB(1+v+u,1+v*.4+u,1-v+u))}
+function rebuild(){const k={};let anim=false;for(const b of B){const g=gk(b.t=='casa'?'casa'+b.l:b.t),m=GM[g],i=k[g]||0;if(i>=m.instanceMatrix.count)continue;k[g]=i+1;const s=sz(b.t),q=Math.min(1,b.born/.35),e=q<1?q*(1.7-.7*q):1;if(q<1)anim=true;put(m,i,b.x+s/2,BD[b.t].sea||b.t=='port'?.32:Y0,b.z+s/2,b.r*Math.PI/2,1,Math.max(.05,e));const v=b.t=='casa'?((b.id*37)%7-3)*.05:0,u=b.t=='casa'?((b.id*53)%5-2)*.05:0;m.setColorAt(i,cc.setRGB(1+v+u,1+v*.4+u,1-v+u))}
  for(const g in GM)fin(GM[g],k[g]||0);let n=0,a=0,p=0,kb=0,lm=0,tf=0;for(let i=0;i<N;i++){const x=i%W,z=i/W|0,hs=(i*7919%97)/97,hq=(i*104729%89)/89;
   if(occ[i]==-1&&n<1800){put(roadM,n,x+.5,Y0,z+.5);roadM.setColorAt(n++,net[i]?cc.set(0xffffff):cc.set(0xff8a70));let lp=(x*3+z*5)%4==0;
    for(const [q,j] of[[0,i+W],[1,i+1],[2,i-W],[3,i-1]])if(occ[j]!=-1){const ry=q*Math.PI/2;if(kb<5000)put(kerbM,kb++,x+.5,Y0,z+.5,ry);if(lp&&lm<420){lp=false;const lx=x+.5+Math.sin(ry)*.43,lz=z+.5+Math.cos(ry)*.43;put(lampM,lm,lx,Y0+.08,lz,ry);put(glowM,lm++,lx-Math.sin(ry)*.3,Y0+.13,lz-Math.cos(ry)*.3)}}}
@@ -534,7 +611,7 @@ function draw(dt){now+=dt;for(const b of B)if(b.born<1)b.born+=dt;if(dirty)rebui
   const sc=m.s||1;m.w+=mvd*(m.p?27/sc:21);const fade=Math.min(1,m.t*3+.2,(m.a.length-1-m.t)*3);
   if(m.p){const M=PM[m.g],n=mi[m.g];if(n>=90)continue;put(M,n,m.x,Y0+.085,m.z,m.r,sc*Math.max(.05,fade));M.setColorAt(n,cc.set(m.c));M.ph.array[n]=mv?m.w:Math.round(m.w/Math.PI)*Math.PI;mi[m.g]++}else if(ci<70){put(cartM,ci,m.x,Y0+.035,m.z,m.r,1.08);cartM.setColorAt(ci,cc.set([0x7a4a2c,0x4a3022,0xb09878,0x3a2f2a][(m.e*4|0)%4]));cartM.ph.array[ci++]=m.w}}
  movers=movers.filter(m=>!m.end);fin(cartM,ci);cartM.ph.needsUpdate=true;PM.forEach((M,i)=>{fin(M,mi[i]);M.ph.needsUpdate=true});
- smT-=dt;if(smT<0){smT=.12;for(const b of B){const c=CH[b.t=='casa'?'casa'+b.l:b.t];if(!c||b.t=='casa'?R()>.05||b.p<4:R()>.35||!b.run||b.ef<.05)continue;const p=c?.[R()*c.length|0];if(!p)continue;const a=b.r*Math.PI/2;puff(b.x+sz(b.t)/2+p[0]*Math.cos(a)+p[2]*Math.sin(a),Y0+p[1]+.1,b.z+sz(b.t)/2-p[0]*Math.sin(a)+p[2]*Math.cos(a),b.t=='casa'?.5:1)}}
+ smT-=dt;if(smT<0){smT=.12;for(const b of B){const c=!era?RCH[b.t]:CH[b.t=='casa'?'casa'+b.l:b.t];if(!c||b.t=='casa'?R()>.05||b.p<4:R()>.35||!b.run||b.ef<.05)continue;const p=c?.[R()*c.length|0];if(!p)continue;const a=b.r*Math.PI/2;puff(b.x+sz(b.t)/2+p[0]*Math.cos(a)+p[2]*Math.sin(a),Y0+p[1]+.1,b.z+sz(b.t)/2-p[0]*Math.sin(a)+p[2]*Math.cos(a),b.t=='casa'?.5:1)}}
  let si=0;for(const s of smoke){s.t+=dt;s.y+=dt*(.75-s.t*.08);s.x+=dt*(.22+s.t*.12);if(si<260){D.position.set(s.x,s.y,s.z);D.quaternion.copy(cam.quaternion);const q=s.s*(.28+s.t*.42);D.scale.setScalar(q*Math.min(1,s.t*4)*(s.t>3?Math.max(0,4-s.t):1));D.updateMatrix();smM.setMatrixAt(si,D.matrix);const v=.62+Math.min(.38,s.t*.16);smM.setColorAt(si++,cc.setRGB(v,v,v))}}smoke=smoke.filter(s=>s.t<4);fin(smM,si);
  // unealta curentă
  ghost.visible=pad.visible=circ.visible=false;
@@ -544,14 +621,14 @@ function draw(dt){now+=dt;for(const b of B)if(b.born<1)b.born+=dt;if(dirty)rebui
  ren.render(scene,cam);
  g2.clearRect(0,0,SW,SH);if(playing){const pj=(x,y,z)=>{V.set(x,y,z).project(cam);return[(V.x+1)*SW/2,(1-V.y)*SH/2]};
   if(rd)for(const [x,z] of line()){g2.fillStyle=roadOk(x,z)?'#8dff8aaa':inn(x,z)&&occ[ix(x,z)]==-1?'#ffffff66':'#ff5a4099';g2.beginPath();[[0,0],[1,0],[1,1],[0,1]].forEach(([a,b],i)=>{const p=pj(x+a,Y0,z+b);i?g2.lineTo(...p):g2.moveTo(...p)});g2.fill()}
-  g2.textAlign='center';g2.textBaseline='middle';g2.font='800 15px "Alegreya Sans",sans-serif';for(const b of B){let c=0,t='!';if(BD[b.t].r&&!b.off&&(b.why&&b.why!='Depozitul e plin')&&b.ef<.75)c='#d8452a';else if(!b.ok)c='#d8452a';else if(b.t=='casa'&&b.l<2&&C.d<48&&canUp(b)&&have(UPC[b.l])&&obj>=8){c='#3f9a4a';t='↑'}if(!c||b.born<1)continue;const s=sz(b.t),[x,y]=pj(b.x+s/2,Y0+2.300,b.z+s/2);if(y<90)continue;g2.fillStyle=c;g2.beginPath();g2.arc(x,y,11,0,TAU);g2.fill();g2.strokeStyle='#fff';g2.lineWidth=2;g2.stroke();g2.fillStyle='#fff';g2.fillText(t,x,y+1)}}
+  g2.textAlign='center';g2.textBaseline='middle';g2.font='800 15px "Alegreya Sans",sans-serif';for(const b of B){let c=0,t='!';if(BD[b.t].r&&!b.off&&(b.why&&b.why!='Depozitul e plin')&&b.ef<.75)c='#d8452a';else if(!b.ok)c='#d8452a';else if(b.t=='casa'&&b.l<2&&C.d<48&&canUp(b)&&have(UPC[b.l])&&(era||obj>=7)){c='#3f9a4a';t='↑'}if(!c||b.born<1)continue;const s=sz(b.t),[x,y]=pj(b.x+s/2,Y0+2.300,b.z+s/2);if(y<90)continue;g2.fillStyle=c;g2.beginPath();g2.arc(x,y,11,0,TAU);g2.fill();g2.strokeStyle='#fff';g2.lineWidth=2;g2.stroke();g2.fillStyle='#fff';g2.fillText(t,x,y+1)}}
  if(toT>0&&(toT-=dt)<=0)$('toast').style.opacity=0}
 function puff(x,y,z,s){if(smoke.length<260)smoke.push({x,y,z,s,t:0})}
 
 let prev=0,auto=true,uT=0,sT=8,slow=.016;
 function loop(t){if(!auto)return;requestAnimationFrame(loop);const raw=(t-prev)/1000,dt=clamp(raw,.001,.05);prev=t;
  if(playing){for(let i=0;i<speed;i++)tick(dt);music(dt);uT-=dt;if(uT<0){uT=.3;ui()}sT-=dt;if(sT<0){sT=8;store()}slow=slow*.98+Math.min(raw,.2)*.02;if(slow>.03&&pr>.8){pr=Math.max(.8,pr*.8);slow=.016;size()}}
- draw(dt)}
+ if(epT)epTick(dt);draw(dt)}
 size();try{saved?load(saved):fresh(7)}catch(e){saved=null;fresh(7)}
 gt=saved?gt||1:0;menu();requestAnimationFrame(loop);
 </script></body></html>
