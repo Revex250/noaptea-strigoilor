@@ -27,6 +27,8 @@ Joc original de construit orașe pe insule: 9 insule, 5 clase sociale, corăbii,
 
 Simulator care cumpără euro când e ieftin și vinde când e scump, cu bani virtuali, pe prețuri EUR/USD reale din 2017–2018. Nu este legat la niciun broker.
 
-**Deschide:** https://revex250.github.io/noaptea-strigoilor/robot-forex/
+**În timp real:** https://revex250.github.io/noaptea-strigoilor/robot-forex/live/ (preț live de la bursa Kraken)
+
+**Test pe trecut:** https://revex250.github.io/noaptea-strigoilor/robot-forex/
 
 - Prețurile din `eurusd.csv` provin din pachetul [backtesting.py](https://github.com/kernc/backtesting.py) (licență AGPL-3.0).
