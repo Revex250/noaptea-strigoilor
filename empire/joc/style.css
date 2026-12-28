@@ -6,7 +6,7 @@
 @font-face{font-family:A;font-weight:700;src:url(img/alegreya-sans-latin-ext-700-normal.woff2);unicode-range:U+100-24F,U+218-21B;font-display:swap}
 :root{--p:#ece2c9;--l:#f8f1df;--i:#17393c;--i2:#47625f;--w:#9c3226;--o:#b07f2c;--g:#47733f;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}html,body{height:100%;overflow:hidden;background:#17393c;overscroll-behavior:none}
-body{font:500 17px/1.25 A,sans-serif;color:var(--i);font-variant-numeric:lining-nums tabular-nums;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:fixed;inset:0}
+body{font:500 17px/1.25 A,sans-serif;color:var(--i);font-variant-numeric:lining-nums tabular-nums;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:fixed;left:0;top:0;width:100%;height:100%}
 #c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:0}#ui{position:absolute;inset:0;pointer-events:none}#ui>*{pointer-events:auto}
 h1,h2,h3{font-family:Cd,Georgia,serif;font-weight:400;line-height:1.08}h2{font-size:28px}h3{font-size:22px;margin:16px 0 7px}b{font-weight:700}
 .r{display:flex;align-items:center;gap:8px}.sb{justify-content:space-between}.f1{flex:1;min-width:0}.mut{color:var(--i2)}.up{color:var(--g)}.dn{color:var(--w)}.k{flex:none;display:block}.wrap{flex-wrap:wrap}.hide{display:none!important}
@@ -57,3 +57,20 @@ select,input[type=text],input[type=number]{border:1.5px solid var(--i);backgroun
 @media (max-width:380px){#top .st .x3{display:none}.gt{grid-template-columns:22px minmax(0,1fr) 54px 88px 98px;gap:4px;font-size:15px}}
 @media (max-height:520px) and (min-width:560px){#panel,#panel.wide{left:auto;width:min(460px,60%);top:calc(50px + var(--st));max-height:none;border-width:2px 0 0 2px}#mis{width:250px}#build{right:0}.card img{height:52px;width:62px}.card .n{height:30px}#goods{right:0}}
 @media (prefers-reduced-motion:reduce){.card.hint{animation:none;background:#f3d9c4}}
+
+.ps{display:inline-block;width:11px;height:13px;border:solid currentColor;border-width:0 4px;vertical-align:-1px}.lone{display:none}
+#mis{max-height:calc(100% - 180px);overflow:auto}
+@media (max-width:820px),(max-height:520px){#mis{max-height:calc(100% - 170px - var(--st))}}
+/* a phone lying on its side: one thin bar on top, the buttons down the right edge */
+@media (max-height:520px) and (min-width:560px){
+ #top{right:0}#top:before,#goods:before{display:none!important}#top .in{height:40px;justify-content:flex-start;gap:14px;padding:0 8px}#top .spd{margin-left:auto}.spd button{height:32px}
+ #goods{top:2px;left:272px;right:158px;height:36px;border:0;background:none;z-index:6}#goods .in{height:36px;align-items:center;padding:0 4px;gap:12px}
+ #nav{left:auto;right:0;top:42px;bottom:0;width:70px;flex-direction:column;border-width:0 0 0 2px;padding:0}#nav button{border-left:0;border-top:1px solid #17393c33;min-height:0;padding:2px 0;align-content:center;font-size:12.5px;line-height:1.05}#nav button:first-child{border-top:0}#nav .on{box-shadow:inset 4px 0 var(--w)}
+ #mis{left:6px;top:48px;width:270px;max-height:calc(100% - 56px)}#mis .in{padding:4px 10px 7px}#mis:not(.op) .lone{display:inline-flex;min-height:32px;padding:2px 9px}
+ #toasts{left:6px;width:270px}
+ #build{left:0;right:70px;bottom:0;border-width:2px 2px 0 0}#build:before{height:4px}.tabs button{min-height:36px;padding:2px 10px;font-size:15px}.cards{padding:5px 6px}.card{flex-basis:92px;padding-bottom:3px}.card img{height:46px;width:54px}.card .n{height:28px;font-size:14px}.card .c{font-size:14px}
+ #panel,#panel.wide{left:auto;right:70px;top:42px;bottom:0;width:min(470px,62%);max-height:none;border-width:0 0 0 2px}.hd{padding:2px 4px 2px 14px}.hd h2{font-size:22px}.bd{padding:7px 13px 14px;flex:1}
+ #place{bottom:8px;left:calc(50% - 35px);display:flex;justify-content:center;align-items:center}#place button{width:50px;height:50px}
+ .mb{width:min(480px,100%);padding-top:18px}.mb h1{font-size:44px}.mb:after{left:min(472px,calc(100% - 8px));right:auto}.mb h1 br,.mb .sub br{display:none}.mb .sub{margin:6px 0 12px;font-size:17px}.mi{min-height:46px;padding:6px 4px}.mi>span:first-child{font-size:24px}
+}
+@media (max-height:520px) and (min-width:560px){#big{width:min(100%,calc(100vh - 118px))!important;min-width:170px;margin:auto}}
