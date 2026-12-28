@@ -13,9 +13,12 @@ Joc 3D de construit orașe, în secolul al XIX-lea.
 
 **Joacă:** https://revex250.github.io/noaptea-strigoilor/insula/
 
-## Empire of Islands (în lucru)
+## Empire of Islands
 
-Joc original de construit orașe pe insule, pentru PC, în Unity. Încă nu se poate juca.
+Joc original de construit orașe pe insule: 9 insule, 5 clase sociale, corăbii, rute, rivali, pirați și 17 misiuni.
 
-- **Poze:** https://revex250.github.io/noaptea-strigoilor/empire/
-- **Cod și case 3D:** [empire/unity](empire/unity)
+**Joacă:** https://revex250.github.io/noaptea-strigoilor/empire/joc/
+
+- Poze: https://revex250.github.io/noaptea-strigoilor/empire/
+- Varianta de PC, în Unity, este în lucru: [empire/unity](empire/unity)
+- Regulile sunt scrise în C# și traduse automat în JavaScript cu [empire/unelte](empire/unelte), deci ambele variante joacă la fel.

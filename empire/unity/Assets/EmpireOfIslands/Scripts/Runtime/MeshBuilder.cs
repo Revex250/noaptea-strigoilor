@@ -11,7 +11,8 @@ namespace EmpireOfIslands
         static readonly float[] Scale = { 0.9f, 1.7f, 1.5f, 1.4f, 1.3f, 1f, 0.7f, 1f, 1f, 1f, 1.6f, 1f };
         readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>(); readonly List<Vector2> uv = new List<Vector2>(), uv2 = new List<Vector2>(); readonly List<Color> col = new List<Color>();
         readonly List<int>[] tri = new List<int>[(int)Mat.Count]; readonly Stack<Vector4> stack = new Stack<Vector4>(); Vector4 at; public float Limb, Pivot, Cloth = 1; public bool Sideways; /// <summary>Units per map tile: 1 in the game world, 5.5 when a model is built in metres.</summary>
-        public float Unit = 1; public Vector3 UvOrigin;
+        public float Unit = 1; /// <summary>Above 1 the baked shading uses larger faces: smaller models for phones and browsers.</summary>
+        public static float Coarse = 1; public Vector3 UvOrigin;
         public int Count { get { return v.Count; } }
         public MeshBuilder() { for (int i = 0; i < tri.Length; i++) tri[i] = new List<int>(); }
 
@@ -108,6 +109,7 @@ namespace EmpireOfIslands
         /// <summary>Splits large faces, then darkens creases, eaves and ground contacts and adds dirt, so models sit in the light naturally.</summary>
         public MeshBuilder Weather(float cell = 0.05f, float maxEdge = 0.34f)
         {
+            maxEdge *= Coarse;
             for (int m = 0; m < tri.Length; m++) if (m != (int)Mat.Leaves && m != (int)Mat.Glass) { var old = tri[m]; var next = new List<int>(old.Count * 2); for (int i = 0; i < old.Count; i += 3) Split(old[i], old[i + 1], old[i + 2], maxEdge * maxEdge, next); tri[m] = next; }
             Vector3 lo = new Vector3(99, 99, 99), hi = new Vector3(-99, -99, -99); for (int i = 0; i < v.Count; i++) { lo = new Vector3(Mathf.Min(lo.x, v[i].x), Mathf.Min(lo.y, v[i].y), Mathf.Min(lo.z, v[i].z)); hi = new Vector3(Mathf.Max(hi.x, v[i].x), Mathf.Max(hi.y, v[i].y), Mathf.Max(hi.z, v[i].z)); }
             lo.y = Mathf.Max(lo.y, -0.3f * Unit); int nx = (int)((hi.x - lo.x) / cell) + 2, ny = (int)((hi.y - lo.y) / cell) + 2, nz = (int)((hi.z - lo.z) / cell) + 2; var solid = new bool[nx * ny * nz];
