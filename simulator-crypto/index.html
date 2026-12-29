@@ -63,12 +63,12 @@ input{font:inherit;min-height:44px;width:130px;flex:0 1 130px;padding:6px 10px;b
 /* ---------- motorul (fără interfață) ---------- */
 const COINS=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','LINK','TRX','AVAX','DOT','LTC','BCH','UNI','ATOM','NEAR','XLM','ETC','FIL','AAVE'],H=30,WARM=65,NF=11,FEE=.001,SLIP=.0002;
 const DIP=.008,GAIN=.005,MDIP=.0015,MGAIN=.0003,PO=m=>m==='profit'||m==='turbo'; // M = micro-tranzacții
-const MODES={profit:{n:'Doar pe profit',th:8,t:'Cumpără o monedă când a scăzut cu cel puțin 0,8% față de maximul din ultimele 4 ore și AI-ul prevede creștere. Împarte bugetul în 20 de părți egale, câte una pentru fiecare monedă. Vinde numai când primești mai mult decât ai plătit: câștigul, după toate costurile, e de cel puțin 0,5%. Nu vinde niciodată în pierdere: dacă prețul nu mai revine, moneda rămâne blocată și pierderea se vede la „Monede nevândute”.'},
+const MODES={profit:{n:'Doar pe profit',th:8,t:'Cumpără o monedă când a scăzut cu cel puțin 0,8% față de maximul din ultimele 4 ore și AI-ul prevede creștere. AI-ul hotărăște cât pune în fiecare monedă, între 2% și 15% din buget: mai mult când prognoza e puternică, scăderea e mare și a ghicit des în ultima vreme. Vinde numai când primești mai mult decât ai plătit: câștigul, după toate costurile, e de cel puțin 0,5%. Nu vinde niciodată în pierdere: dacă prețul nu mai revine, moneda rămâne blocată și pierderea se vede la „Monede nevândute”.'},
  optim:{n:'Cel mai bun',th:9,t:'Alege singur strategia care a mers cel mai bine în trecut și decide o dată pe zi, deci plătește puține comisioane. Dacă strategia aleasă a pierdut în ultimul an de verificare, ține banii neinvestiți.'},
  prudent:{n:'Prudent',th:.0026,t:'Cumpără doar când creșterea prognozată depășește toate costurile (0,24%). Poate sta ore întregi fără să tranzacționeze.'},
  mediu:{n:'Echilibrat',th:.0014,t:'Cumpără și la prognoze sub nivelul costurilor. Mai multe tranzacții, risc mai mare.'},
  activ:{n:'Activ',th:.0005,t:'Tranzacționează des. Bun ca să vezi robotul lucrând, dar comisioanele mănâncă repede banii.'},
- turbo:{n:'Turbo 5s',th:9,t:'Micro-tranzacții: verifică piața la fiecare 5 secunde. Cumpără o monedă căzută cu cel puțin 0,15% față de maximul din ultimele 10 minute, dacă AI-ul prevede creștere. Împarte bugetul în 20 de părți egale, câte una pentru fiecare monedă. Vinde imediat ce rămâi cu 0,03% câștig după toate costurile, adică după o creștere de circa 0,27%. Nu vinde în pierdere: dacă prețul nu revine, moneda rămâne blocată. Merge doar cât timp pagina e deschisă pe ecran.'}};
+ turbo:{n:'Turbo 5s',th:9,t:'Micro-tranzacții: verifică piața la fiecare 5 secunde. Cumpără o monedă căzută cu cel puțin 0,15% față de maximul din ultimele 10 minute, dacă AI-ul prevede creștere. AI-ul hotărăște cât pune în fiecare monedă, între 2% și 15% din buget: mai mult când prognoza e puternică, scăderea e mare și a ghicit des în ultima vreme. Vinde imediat ce rămâi cu 0,03% câștig după toate costurile, adică după o creștere de circa 0,27%. Nu vinde în pierdere: dacă prețul nu revine, moneda rămâne blocată. Merge doar cât timp pagina e deschisă pe ecran.'}};
 let D={},T=[];                                   // T = minutele, D[moneda]={c,v,b}
 const clip=(x,m)=>Math.max(-m,Math.min(m,x||0));
 function vol(c,i){let s=0;for(let k=i-59;k<=i;k++){const r=c[k]/c[k-1]-1;s+=r*r}return Math.sqrt(s/60)+1e-5}
@@ -90,6 +90,10 @@ function train(i){                               // regresie ridge doar pe trecu
  return A.map((r,p)=>r[NF]/r[p])}
 function predict(M,s,i){const{x,w}=row(s,i);let y=0;for(let a=0;a<NF;a++)y+=M[a]*x[a];return y*w}
 const fresh=(cash,mode)=>({start:cash,cash,mode,pos:{},trades:[],log:[],eq:[],pend:[],hit:0,tot:0,n:0,won:0,last:0,h0:null,paused:false});
+/* cât pune AI-ul: 2%–15% din buget, după tăria prognozei, mărimea scăderii și cât de des a ghicit */
+const LO=.02,HI=.15,unit=x=>Math.max(0,Math.min(1,x||0));
+const share=(z,dip,hit,tot)=>LO+(HI-LO)*(.5*unit(z/.3)+.5*unit(dip))*(tot>=200?unit((hit/tot-.42)/.14):.5);
+const put=(a,e)=>`pune ${money(a)} (${nf(a/e*100,0)}% din buget)`;
 const net=(p,x)=>p.q*x*(1-SLIP)*(1-FEE)-p.cost;
 const equity=(S,px)=>S.cash+Object.entries(S.pos).reduce((a,[s,p])=>a+p.q*px(s),0);
 function sell(S,s,price,t,why){const p=S.pos[s],got=p.q*price*(1-SLIP)*(1-FEE),g=got-p.cost;S.cash+=got;S.fees=(S.fees||0)+p.q*price*(FEE+SLIP);delete S.pos[s];S.n++;if(g>0)S.won++;
@@ -106,7 +110,7 @@ function step(S,M,i){                            // o decizie, la închiderea mi
   for(const s of Object.keys(S.pos))if(net(S.pos[s],px(s))>=S.pos[s].cost*(mic?MGAIN:GAIN)){const g=sell(S,s,px(s),t,'profit atins');S.pr=(S.pr||0)+g;notes.push(`Vinde ${s} mai scump: câștig ${money(g)}`)}
   const e=equity(S,px),hi=s=>Math.max(...D[s].c.slice(Math.max(0,i-(mic?9:239)),i+1));
   for(const s of COINS.slice().sort((a,b)=>P[b]-P[a])){const d=px(s)/hi(s)-1;if(S.pos[s]||d>-(mic?MDIP:DIP)||P[s]<=0||px(s)<=D[s].c[i-1])continue;
-   const a=Math.min(e/COINS.length,S.cash);if(a<.01)break;buy(S,s,px(s),t,a);notes.push(`Cumpără ${s} mai ieftin: ${pct(d)} față de maximul din 4 ore`)}
+   const a=Math.min(e*share(P[s]/row(s,i).w,-d/((mic?MDIP:DIP)*3),S.hit,S.tot),S.cash);if(a<.01)break;buy(S,s,px(s),t,a);notes.push(`Cumpără ${s}, ${put(a,e)}: ${pct(d)} față de maximul din 4 ore`)}
   if(!notes.length)notes.push(Object.keys(S.pos).length?'Aștept: nicio monedă deținută nu e încă destul pe profit':'Aștept o scădere bună de cumpărat')
  }else if(!S.paused&&!turbo){
   for(const s of Object.keys(S.pos)){const p=S.pos[s],ch=px(s)/p.p-1;
@@ -114,7 +118,7 @@ function step(S,M,i){                            // o decizie, la închiderea mi
    if(why){const g=sell(S,s,px(s),t,why);notes.push(`Vinde ${s}: ${why}, ${g>=0?'câștig':'pierdere'} ${money(Math.abs(g))}`)}}
   const e=equity(S,px);
   for(const s of COINS.slice().sort((a,b)=>P[b]-P[a])){if(P[s]<th||S.cash<.01)break;if(S.pos[s])continue;
-   const a=Math.min(e/COINS.length,S.cash);if(a<.01)break;buy(S,s,px(s),t,a);notes.push(`Cumpără ${s}: prognoză ${pct(P[s])} în 30 min`)}
+   const z=P[s]/row(s,i).w,a=Math.min(e*share(z,z/.3,S.hit,S.tot),S.cash);if(a<.01)break;buy(S,s,px(s),t,a);notes.push(`Cumpără ${s}, ${put(a,e)}: prognoză ${pct(P[s])} în 30 min`)}
  }
  S.trades.length=Math.min(S.trades.length,200);
  if(!notes.length&&!turbo){const b=COINS.reduce((a,c)=>P[c]>P[a]?c:a);notes.push(S.paused?'Pauză: analizez, dar nu tranzacționez':P[b]>=th?`Păstrez: ${b} are cea mai bună prognoză, ${pct(P[b])}`:`Aștept: cea mai bună prognoză e ${b}, ${pct(P[b])}, sub pragul de ${pct(th)}`)}
@@ -136,9 +140,9 @@ function stepFast(S,P){                          // o singură operațiune la fi
  for(const s of COINS)S.fp.push({t,s,p:P[s],c:px(s)});
  const notes=[];
  for(const s of Object.keys(S.pos))if(net(S.pos[s],px(s))>=S.pos[s].cost*MGAIN){const g=sell(S,s,px(s),t,'profit atins');S.pr=(S.pr||0)+g;notes.push(`Vinde ${s} mai scump: câștig ${money(g)}`)}
- const amt=Math.min(equity(S,px)/COINS.length,S.cash),dip=s=>px(s)/Math.max(...F.c[s].slice(-120))-1;
- if(amt>=.01){const s=COINS.filter(s=>!S.pos[s]&&P[s]>0&&dip(s)<=-MDIP&&px(s)>=F.c[s][i-1]).sort(by)[0];
-  if(s){const d=dip(s);buy(S,s,px(s),t,amt);notes.push(`Cumpără ${s} mai ieftin: ${pct(d)} față de maximul din 10 min`)}}
+ const e=equity(S,px),dip=s=>px(s)/Math.max(...F.c[s].slice(-120))-1;
+ if(S.cash>=.01){const s=COINS.filter(s=>!S.pos[s]&&P[s]>0&&dip(s)<=-MDIP&&px(s)>=F.c[s][i-1]).sort(by)[0];
+  if(s){const d=dip(s),a=Math.min(e*share(P[s]/frow(s,i).w,-d/(MDIP*3),S.fh||0,S.ft||0),S.cash);buy(S,s,px(s),t,a);notes.push(`Cumpără ${s}, ${put(a,e)}: ${pct(d)} față de maximul din 10 min`)}}
  const own=Object.keys(S.pos).length;if(!notes.length){const x=own?`Aștept: ${own} ${own===1?'monedă deținută':'monede deținute'}, niciuna încă pe profit`:'Aștept o scădere bună de cumpărat';if(S.log[0]&&S.log[0].w){S.log[0].t=t;S.log[0].x=x}else S.log.unshift({t,x,w:1})}
  for(const x of notes)S.log.unshift({t,x});S.log.length=Math.min(S.log.length,40)}
 /* strategii zilnice: alese pe primii ani, verificate pe ultimul an */
