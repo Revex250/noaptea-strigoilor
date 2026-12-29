@@ -36,3 +36,9 @@ Simulator care cumpără euro când e ieftin și vinde când e scump, cu bani vi
 **Test pe trecut:** https://revex250.github.io/noaptea-strigoilor/robot-forex/
 
 - Prețurile din `eurusd.csv` provin din pachetul [backtesting.py](https://github.com/kernc/backtesting.py) (licență AGPL-3.0).
+
+## Simulator crypto
+
+Un AI care reînvață din piață în fiecare minut și tranzacționează 8 criptomonede cu bani virtuali, pe prețuri live de la Binance. Nu este legat de niciun cont și nu garantează profit.
+
+**Deschide:** https://revex250.github.io/noaptea-strigoilor/simulator-crypto/
