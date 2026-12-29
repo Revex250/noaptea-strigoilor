@@ -39,6 +39,6 @@ Simulator care cumpără euro când e ieftin și vinde când e scump, cu bani vi
 
 ## Simulator crypto
 
-Un AI care reînvață din piață și tranzacționează, la fiecare 5 secunde (Turbo) sau la un minut, 20 de criptomonede cu bani virtuali, pe prețuri live de la Binance. Nu este legat de niciun cont și nu garantează profit.
+Un AI care reînvață din piață și tranzacționează, la fiecare 5 secunde (Turbo) sau la un minut, 20 de criptomonede cu bani virtuali, pe prețuri live de la Binance. Continuă și cât pagina e închisă (reia minutele lipsă la redeschidere) și are simulare pe ultimele 1–7 zile. Nu este legat de niciun cont și nu garantează profit.
 
 **Deschide:** https://revex250.github.io/noaptea-strigoilor/simulator-crypto/
