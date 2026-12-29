@@ -31,6 +31,8 @@ Simulator care cumpără euro când e ieftin și vinde când e scump, cu bani vi
 
 **Criptomonede, în timp real:** https://revex250.github.io/noaptea-strigoilor/robot-forex/cripto/ (15 monede, bani virtuali)
 
+**Aur și acțiuni, în timp real:** https://revex250.github.io/noaptea-strigoilor/robot-forex/aur-actiuni/ (buget virtual de 10 $)
+
 **Test pe trecut:** https://revex250.github.io/noaptea-strigoilor/robot-forex/
 
 - Prețurile din `eurusd.csv` provin din pachetul [backtesting.py](https://github.com/kernc/backtesting.py) (licență AGPL-3.0).
