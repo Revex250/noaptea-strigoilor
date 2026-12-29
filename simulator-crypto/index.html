@@ -27,14 +27,16 @@ button[aria-pressed=true]{background:var(--acc);color:var(--bg);border-color:var
 #coins button[aria-pressed=true]{background:var(--pan);color:var(--ink)}
 .head{display:grid;grid-template-columns:1fr 1.4fr 1.4fr 1.1fr;gap:6px;text-align:right;padding:0 6px;font-size:13px;color:var(--mut)}.head :first-child{text-align:left}
 .item{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.item>:last-child{text-align:right;flex:none}
-input{font:inherit;min-height:44px;width:130px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:inherit}
+input{font:inherit;min-height:44px;width:130px;flex:0 1 130px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:inherit}
 @media(min-width:900px){.two{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}#chart{height:340px}#top{margin-inline:0}}
 </style></head><body>
 <header><h1>Simulator crypto</h1><div id="net" role="status">Se conectează…</div></header>
 <main>
 <div id="warn" hidden>Nu pot lua prețurile. Verifică internetul și deschide fișierul în Chrome, nu în previzualizarea din altă aplicație. Reîncerc automat.</div>
 <div id="eq">…</div>
-<p id="pl"></p><p class="mut" id="fees"></p><p class="mut" id="hold"></p>
+<p id="pl"></p>
+<div class="row"><label for="cash">Suma ($)</label><input id="cash" type="text" inputmode="decimal" autocomplete="off" placeholder="ex. 500"><button id="add">Adaugă în portofel</button><button id="reset">Pornește de la zero cu suma asta</button></div>
+<p id="msg" role="status" hidden><span></span> <button id="undo">Anulează</button></p><p class="mut" id="fees"></p><p class="mut" id="hold"></p>
 <section id="top">
 <div class="row" style="margin-top:0;justify-content:space-between"><div><div id="curN"></div><div id="cur">…</div></div>
 <div class="row" id="ranges" style="margin:0"><button data-r="10">10m</button><button data-r="60">1h</button><button data-r="240">4h</button><button data-r="1000">16h</button></div></div>
@@ -54,7 +56,6 @@ input{font:inherit;min-height:44px;width:130px;padding:6px 10px;border:1px solid
 <section><h2>Care strategie e cea mai bună</h2><p class="mut" id="bestT">Se calculează…</p><div id="best"></div></section>
 <h2>Setări</h2>
 <div class="row" id="modes"></div><p class="mut" id="modeT"></p>
-<div class="row"><label for="cash">Bani virtuali ($)</label><input id="cash" type="number" min="100" max="10000000" value="10000" inputmode="numeric"><button id="reset">Ia-o de la capăt</button></div>
 <p class="mut" style="padding-bottom:40px">Bani virtuali, prețuri reale de la Binance. Fiecare tranzacție plătește comision 0,1% și 0,02% diferență de preț, ca în realitate. Niciun AI nu poate garanta profitul, iar rezultatele de aici nu sunt un sfat de investiții. Când pagina e închisă, AI-ul stă; la redeschidere parcurge minutele pierdute, până la ~16 ore în urmă, cu aceleași reguli. Modul „Cel mai bun” face la redeschidere doar ajustarea la zi. Modul Turbo nu recuperează timpul pierdut.</p>
 </main>
 <script>
@@ -62,7 +63,7 @@ input{font:inherit;min-height:44px;width:130px;padding:6px 10px;border:1px solid
 /* ---------- motorul (fără interfață) ---------- */
 const COINS=['BTC','ETH','BNB','SOL','XRP','DOGE','ADA','LINK','TRX','AVAX','DOT','LTC','BCH','UNI','ATOM','NEAR','XLM','ETC','FIL','AAVE'],H=30,WARM=65,NF=11,FEE=.001,SLIP=.0002,MAXPOS=4;
 const DIP=.008,GAIN=.005;
-const MODES={profit:{n:'Doar pe profit',th:8,t:'Cumpără o monedă când a scăzut cu cel puțin 0,8% față de maximul din ultimele 4 ore și AI-ul prevede creștere. Pune în fiecare monedă cel mult a 20-a parte din bani. Vinde numai când primești mai mult decât ai plătit: câștigul, după toate costurile, e de cel puțin 0,5%. Nu vinde niciodată în pierdere: dacă prețul nu mai revine, moneda rămâne blocată și pierderea se vede la „Monede nevândute”.'},
+const MODES={profit:{n:'Doar pe profit',th:8,t:'Cumpără o monedă când a scăzut cu cel puțin 0,8% față de maximul din ultimele 4 ore și AI-ul prevede creștere. Pune în fiecare monedă a 20-a parte din bani, dar minimum 10 $. Vinde numai când primești mai mult decât ai plătit: câștigul, după toate costurile, e de cel puțin 0,5%. Nu vinde niciodată în pierdere: dacă prețul nu mai revine, moneda rămâne blocată și pierderea se vede la „Monede nevândute”.'},
  optim:{n:'Cel mai bun',th:9,t:'Alege singur strategia care a mers cel mai bine în trecut și decide o dată pe zi, deci plătește puține comisioane. Dacă strategia aleasă a pierdut în ultimul an de verificare, ține banii neinvestiți.'},
  prudent:{n:'Prudent',th:.0026,t:'Cumpără doar când creșterea prognozată depășește toate costurile (0,24%). Poate sta ore întregi fără să tranzacționeze.'},
  mediu:{n:'Echilibrat',th:.0014,t:'Cumpără și la prognoze sub nivelul costurilor. Mai multe tranzacții, risc mai mare.'},
@@ -105,7 +106,7 @@ function step(S,M,i){                            // o decizie, la închiderea mi
   for(const s of Object.keys(S.pos))if(net(S.pos[s],px(s))>=S.pos[s].cost*GAIN){const g=sell(S,s,px(s),t,'profit atins');S.pr=(S.pr||0)+g;notes.push(`Vinde ${s} mai scump: câștig ${money(g)}`)}
   const e=equity(S,px),hi=s=>Math.max(...D[s].c.slice(Math.max(0,i-239),i+1));
   for(const s of COINS.slice().sort((a,b)=>P[b]-P[a])){const d=px(s)/hi(s)-1;if(S.pos[s]||d>-DIP||P[s]<=0||px(s)<=D[s].c[i-1])continue;
-   const a=Math.min(e/COINS.length,S.cash);if(a<10)break;buy(S,s,px(s),t,a);notes.push(`Cumpără ${s} mai ieftin: ${pct(d)} față de maximul din 4 ore`)}
+   const a=Math.min(Math.max(e/COINS.length,10),S.cash);if(a<1)break;buy(S,s,px(s),t,a);notes.push(`Cumpără ${s} mai ieftin: ${pct(d)} față de maximul din 4 ore`)}
   if(!notes.length)notes.push(Object.keys(S.pos).length?'Aștept: nicio monedă deținută nu e încă destul pe profit':'Aștept o scădere bună de cumpărat')
  }else if(!S.paused&&!turbo){
   for(const s of Object.keys(S.pos)){const p=S.pos[s],ch=px(s)/p.p-1;
@@ -113,7 +114,7 @@ function step(S,M,i){                            // o decizie, la închiderea mi
    if(why){const g=sell(S,s,px(s),t,why);notes.push(`Vinde ${s}: ${why}, ${g>=0?'câștig':'pierdere'} ${money(Math.abs(g))}`)}}
   const e=equity(S,px);
   for(const s of COINS.slice().sort((a,b)=>P[b]-P[a])){if(P[s]<th||Object.keys(S.pos).length>=MAXPOS)break;if(S.pos[s])continue;
-   const a=Math.min(e*.24,S.cash);if(a<10)break;buy(S,s,px(s),t,a);notes.push(`Cumpără ${s}: prognoză ${pct(P[s])} în 30 min`)}
+   const a=Math.min(e*.24,S.cash);if(a<1)break;buy(S,s,px(s),t,a);notes.push(`Cumpără ${s}: prognoză ${pct(P[s])} în 30 min`)}
  }
  S.trades.length=Math.min(S.trades.length,200);
  if(!notes.length&&!turbo){const b=COINS.reduce((a,c)=>P[c]>P[a]?c:a);notes.push(S.paused?'Pauză: analizez, dar nu tranzacționez':P[b]>=th?`Păstrez: ${b} are cea mai bună prognoză, ${pct(P[b])}`:`Aștept: cea mai bună prognoză e ${b}, ${pct(P[b])}, sub pragul de ${pct(th)}`)}
@@ -264,9 +265,16 @@ $('ranges').onclick=e=>{const b=e.target.closest('button');if(b){range=+b.datase
 $('modes').onclick=e=>{const b=e.target.closest('button');if(b){S.mode=b.dataset.m;S.sync=null;save();if(S.mode==='optim'){range=1000;tick()}awake();if(S.mode==='turbo'){range=10;tickFast()}if(T.length)draw()}};
 $('pause').onclick=()=>{S.paused=!S.paused;S.sync=null;save();tick();awake();if(T.length)draw()};
 $('sellall').onclick=()=>{if(!T.length)return;for(const s of Object.keys(S.pos))if(S.mode!=='profit'||net(S.pos[s],px(s))>0){const g=sell(S,s,px(s),Date.now(),'vândut de tine');if(S.mode==='profit')S.pr=(S.pr||0)+g}save();draw()};
-let arm=0;$('reset').onclick=()=>{const b=$('reset');if(!arm){b.textContent='Sigur? Apasă din nou';arm=setTimeout(()=>{arm=0;b.textContent='Ia-o de la capăt'},4000);return}
- clearTimeout(arm);arm=0;b.textContent='Ia-o de la capăt';S=Object.assign(fresh(Math.min(1e7,Math.max(100,+$('cash').value||10000)),S.mode),{v4:1});if(T.length){S.last=T[T.length-1];S.h0={};for(const s of COINS)S.h0[s]=px(s)}save();if(T.length)draw();tick()};
-$('cash').value=S.start;press($('modes'),'m',S.mode);press($('ranges'),'r',range);$('modeT').textContent=MODES[S.mode].t;
+let old=null;
+const say=(t,u)=>{$('msg').hidden=false;$('msg').firstChild.textContent=t;$('undo').hidden=!u};
+function amount(){let v=$('cash').value.replace(/[\s$]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(v))v=v.replace(/\./g,'');
+ const x=/^\d+(\.\d+)?$/.test(v)?Math.round(v*100)/100:0;if(x>=1&&x<=1e7)return x;say('Scrie o sumă între 1 $ și 10.000.000 $, de exemplu 500.');$('cash').focus();return 0}
+const after=()=>{$('cash').value='';$('cash').blur();save();if(T.length)draw();tick()};
+$('add').onclick=()=>{const x=amount();if(!x)return;old=JSON.stringify(S);S.cash+=x;S.start+=x;say(`Am adăugat ${money(x)}. Bani liberi: ${money(S.cash)}.`,true);after()};
+$('reset').onclick=()=>{const x=amount();if(!x)return;old=JSON.stringify(S);S=Object.assign(fresh(x,S.mode),{v4:1});if(T.length){S.last=T[T.length-1];S.h0={};for(const s of COINS)S.h0[s]=px(s)}say(`Portofel nou, cu ${money(x)}.`,true);after()};
+$('undo').onclick=()=>{if(!old)return;S=JSON.parse(old);old=null;S.sync=null;say('Am anulat.');after()};
+$('cash').onkeydown=e=>{if(e.key==='Enter')$('add').click()};
+press($('modes'),'m',S.mode);press($('ranges'),'r',range);$('modeT').textContent=MODES[S.mode].t;
 connect();tick();setInterval(fast,500);awake();
 let last5=0;setInterval(()=>{const k=Math.floor(Date.now()/5e3);if(k!==last5){last5=k;tickFast()}},250);
 let lastMin=0;setInterval(()=>{const m=Math.floor((Date.now()-2000)/6e4);if(m!==lastMin||!$('warn').hidden&&Date.now()%1e4<1000){lastMin=m;tick()}},1000);
